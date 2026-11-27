@@ -75,3 +75,4 @@
 .tabela-simples th { padding: 8px 6px; text-align: left; font-size: 12px; font-weight: 500; color: var(--c-677085); }
 .tabela-simples td { padding: 8px 6px; border-top: 1px solid var(--c-e4e8ee); vertical-align: top; }
 .tabela-simples .pilula-status { padding: 2px 8px; white-space: nowrap; }
+.movimentacao-item { display: block; font-size: 12px; color: var(--c-677085); }

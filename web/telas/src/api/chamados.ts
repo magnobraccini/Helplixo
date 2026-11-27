@@ -37,6 +37,8 @@ export type PedidoResultado = {
   /** 2026-11-26T10:30 */
   quando: string
   tecnico: string
+  /** Opcional: a movimentação de equipamento feita no atendimento (data, hora e técnico são os do formulário). */
+  movimentacao?: { nSemin: string; destino: string; motivo: string } | null
 }
 
 export type Resultado = { chamado: Chamado; avisos: string[] }

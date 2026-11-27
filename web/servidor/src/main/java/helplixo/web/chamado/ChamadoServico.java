@@ -1,11 +1,13 @@
 package helplixo.web.chamado;
 
 import helplixo.web.RegraVioladaException;
+import helplixo.web.inventario.InventarioServico;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -20,18 +22,25 @@ public class ChamadoServico {
 
     static final int MINIMO_FECHAMENTO = 10;
     static final int TOLERANCIA_FUTURO_MIN = 5;
+    private static final List<String> REPETIDOS_DO_FORMULARIO =
+            List.of("Escolha o técnico.", "Informe a data e a hora.", "A data e a hora não podem estar no futuro.");
     private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
     private final ChamadoRepositorio repositorio;
+    private final InventarioServico inventario;
     private final Clock relogio;
 
-    public ChamadoServico(ChamadoRepositorio repositorio, Clock relogio) {
+    public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio) {
         this.repositorio = repositorio;
+        this.inventario = inventario;
         this.relogio = relogio;
     }
 
-    /** O que a tela manda ao salvar o formulário. */
-    public record PedidoResultado(String status, String anotacao, LocalDateTime quando, String tecnico) {}
+    /** O que a tela manda ao salvar o formulário. movimentacao é opcional (null = não houve). */
+    public record PedidoResultado(String status, String anotacao, LocalDateTime quando, String tecnico, Movimentacao movimentacao) {}
+
+    /** "Houve movimentação de equipamento": a máquina, para onde foi e por quê. Data, hora e técnico são os do formulário. */
+    public record Movimentacao(String nSemin, String destino, String motivo) {}
 
     /** O chamado como ficou, mais avisos que não impedem salvar (ex.: fora do expediente). */
     public record Resultado(Chamado chamado, List<String> avisos) {}
@@ -73,8 +82,18 @@ public class ChamadoServico {
                 erros.add("A data e a hora precisam ser depois da abertura do chamado (" + DATA_HORA.format(atual.abertoEm()) + ").");
             }
         }
+        // A movimentação é conferida junto: se algo estiver errado, nada é gravado (nem o chamado, nem a máquina).
+        InventarioServico.PedidoMovimentacao movimentacao = null;
+        if (pedido.movimentacao() != null) {
+            Movimentacao m = pedido.movimentacao();
+            movimentacao = new InventarioServico.PedidoMovimentacao(m.destino(), m.motivo(), quando, pedido.tecnico(), atual.numero());
+            // técnico e horário já foram conferidos acima, com as palavras do formulário do chamado
+            inventario.conferirMovimentacao(m.nSemin(), movimentacao).stream()
+                    .filter(e -> !REPETIDOS_DO_FORMULARIO.contains(e))
+                    .forEach(erros::add);
+        }
         if (!erros.isEmpty()) {
-            throw new RegraVioladaException(erros);
+            throw new RegraVioladaException(new ArrayList<>(new LinkedHashSet<>(erros)));
         }
 
         String tecnico = pedido.tecnico().trim();
@@ -96,6 +115,9 @@ public class ChamadoServico {
             salvo = atual.com(novo, atual.andamentoMais(novas), fechamento, tecnicoOu(atual, tecnico));
         }
         repositorio.salvar(salvo);
+        if (movimentacao != null) {
+            inventario.movimentar(pedido.movimentacao().nSemin().trim().toUpperCase(), movimentacao);
+        }
         return new Resultado(salvo, avisosDoHorario(quando));
     }
 

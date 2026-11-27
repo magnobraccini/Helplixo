@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -18,12 +19,21 @@ import org.springframework.stereotype.Repository;
 public class MaquinaRepositorio {
 
     private final List<Maquina> maquinas = new CopyOnWriteArrayList<>();
+    // movimentações e alterações de cadastro (no sistema real, tabelas do banco)
+    private final List<Movimentacao> movimentacoes = new CopyOnWriteArrayList<>();
+    private final List<RegistroCadastro> registros = new CopyOnWriteArrayList<>();
 
-    public MaquinaRepositorio(ObjectMapper json, @Value("${helplixo.dados.maquinas}") Resource arquivo) {
+    public MaquinaRepositorio(ObjectMapper json, @Value("${helplixo.dados.maquinas}") Resource arquivo,
+                              @Value("${helplixo.dados.movimentacoes}") Resource arquivoMovimentacoes) {
         try (InputStream entrada = arquivo.getInputStream()) {
             maquinas.addAll(json.readValue(entrada, new TypeReference<List<Maquina>>() {}));
         } catch (IOException e) {
             throw new UncheckedIOException("Não consegui ler os dados de teste das máquinas: " + arquivo, e);
+        }
+        try (InputStream entrada = arquivoMovimentacoes.getInputStream()) {
+            movimentacoes.addAll(json.readValue(entrada, new TypeReference<List<Movimentacao>>() {}));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Não consegui ler os dados de teste das movimentações: " + arquivoMovimentacoes, e);
         }
     }
 
@@ -47,9 +57,13 @@ public class MaquinaRepositorio {
         else maquinas.add(maquina);
     }
 
-    // movimentações e alterações de cadastro (no sistema real, tabelas do banco)
-    private final List<Movimentacao> movimentacoes = new CopyOnWriteArrayList<>();
-    private final List<RegistroCadastro> registros = new CopyOnWriteArrayList<>();
+    /** Todas as movimentações feitas entre de (inclusive) e ate (exclusive), da mais nova para a mais antiga. */
+    public List<Movimentacao> movimentacoesEntre(LocalDateTime de, LocalDateTime ate) {
+        return movimentacoes.stream()
+                .filter(m -> !m.quando().isBefore(de) && m.quando().isBefore(ate))
+                .sorted(Comparator.comparing(Movimentacao::quando).reversed())
+                .toList();
+    }
 
     public void registrar(Movimentacao m) {
         movimentacoes.add(m);

@@ -166,6 +166,7 @@ export function TelaChamados(p: Props) {
           }}
           aoGerarPdf={() => setPdf([chamado])}
           aoAssumir={podeAtribuir ? () => void assumir(chamado.numero) : undefined}
+          podeMovimentar={podeAtribuir}
           formulario={formulario}
           aoMudarFormulario={(d) => setFormularios((f) => ({ ...f, [chamado.numero]: d }))}
           aoSalvar={salvo}

@@ -15,6 +15,7 @@ import type { Recente } from '../util/recentes'
 import { FichaMaquina, type AbaMaquina } from './FichaMaquina'
 import { FormMaquina } from './FormMaquina'
 import { FormMovimentacao } from './FormMovimentacao'
+import { ListaMovimentacoes } from './ListaMovimentacoes'
 import { coresOffice, corSituacao, textoResumo } from './regras'
 import '../chamados/chamados.css'
 import './inventario.css'
@@ -50,6 +51,8 @@ export function TelaInventario(p: Props) {
   const [painel, setPainel] = useState<Painel>('nenhum')
   const [carga, setCarga] = useState<Carga>({ nSemin: '', ficha: null, erro: '' })
   const [recarga, setRecarga] = useState(0)
+  // Máquinas (a busca) ou Movimentações (a lista de todas), como na maquete.
+  const [visao, setVisao] = useState<'maquinas' | 'movs'>('maquinas')
 
   useEffect(() => {
     let ativo = true
@@ -147,6 +150,18 @@ export function TelaInventario(p: Props) {
     <>
       <CabecalhoPagina titulo="Inventário" subtitulo="Procure a máquina pelo Nº Semin, patrimônio, usuário ou setor." />
       <div className="ficha-barra">
+        <div role="tablist" aria-label="Inventário" className="abas-pilula">
+          {(
+            [
+              ['maquinas', 'Máquinas'],
+              ['movs', 'Movimentações'],
+            ] as const
+          ).map(([chave, nome]) => (
+            <button key={chave} type="button" role="tab" aria-selected={visao === chave} onClick={() => setVisao(chave)}>
+              {nome}
+            </button>
+          ))}
+        </div>
         <span className="espaco" />
         {p.editando && (
           <button type="button" className="botao-edicao" onClick={() => setPainel('adicionar')}>
@@ -161,76 +176,84 @@ export function TelaInventario(p: Props) {
       {painel === 'adicionar' && <FormMaquina autoria={p.autoria} aoSalvar={depoisDeMudar} aoCancelar={() => setPainel('nenhum')} />}
       {painel === 'mover' && <FormMovimentacao tecnicos={p.tecnicos} agora={p.agora} aoSalvar={depoisDeMudar} aoCancelar={() => setPainel('nenhum')} />}
 
-      <label className="busca-grande">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M21 21l-4.3-4.3" />
-        </svg>
-        <input
-          type="search"
-          aria-label="Procurar máquina"
-          value={termo}
-          onChange={(e) => setTermo(e.target.value)}
-          placeholder="Procure pelo Nº Semin, patrimônio, usuário, setor ou software"
-        />
-      </label>
+      {visao === 'movs' && (
+        <ListaMovimentacoes key={recarga} agora={p.agora} aoAbrirMaquina={(n) => p.aoAbrir(n, 'hist')} aoAbrirChamado={p.aoAbrirChamado} />
+      )}
 
-      {!procurando && (
+      {visao === 'maquinas' && (
         <>
-          <span className="inventario-resumo">{resumo ? textoResumo(resumo.total, resumo.porTipo) : 'Digite pelo menos 2 letras para procurar.'}</span>
-          <h2 className="subtitulo-ficha">Vistas recentemente</h2>
-          {maquinasVistas.map((v) => (
-            <button key={v.id} type="button" className="item-maquina" onClick={() => p.aoAbrir(v.id, 'ident')}>
-              <b className="item-maquina-codigo">{v.id}</b>
-              <span className="item-maquina-meio">
-                <span className="item-maquina-titulo">{v.titulo}</span>
-                <span className="item-maquina-sub">{v.local}</span>
-              </span>
-            </button>
-          ))}
-          {maquinasVistas.length === 0 && <p className="lista-vazia">As máquinas que você abrir aparecem aqui.</p>}
-        </>
-      )}
+          <label className="busca-grande">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              aria-label="Procurar máquina"
+              value={termo}
+              onChange={(e) => setTermo(e.target.value)}
+              placeholder="Procure pelo Nº Semin, patrimônio, usuário, setor ou software"
+            />
+          </label>
 
-      {procurando && !atual && <span className="inventario-resumo">Procurando…</span>}
-      {atual?.erro && (
-        <p role="alert" className="caixa-erro">
-          {atual.erro}
-        </p>
-      )}
-      {atual?.busca?.temMais && (
-        <span className="aviso-muitos">
-          Mostrando {atual.busca.maquinas.length} de {atual.busca.total}. Refine a busca para achar mais rápido.
-        </span>
-      )}
-      {atual?.busca && (
-        <div className="lista-maquinas">
-          {atual.busca.maquinas.map((m) => {
-            const office = coresOffice(m.office)
-            return (
-              <button key={m.nSemin} type="button" className="item-maquina" onClick={() => p.aoAbrir(m.nSemin, 'ident')}>
-                <b className="item-maquina-codigo">{m.nSemin}</b>
-                <span className="item-maquina-meio">
-                  <span className="item-maquina-titulo">
-                    {m.tipo} {m.modelo}
+          {!procurando && (
+            <>
+              <span className="inventario-resumo">{resumo ? textoResumo(resumo.total, resumo.porTipo) : 'Digite pelo menos 2 letras para procurar.'}</span>
+              <h2 className="subtitulo-ficha">Vistas recentemente</h2>
+              {maquinasVistas.map((v) => (
+                <button key={v.id} type="button" className="item-maquina" onClick={() => p.aoAbrir(v.id, 'ident')}>
+                  <b className="item-maquina-codigo">{v.id}</b>
+                  <span className="item-maquina-meio">
+                    <span className="item-maquina-titulo">{v.titulo}</span>
+                    <span className="item-maquina-sub">{v.local}</span>
                   </span>
-                  <span className="item-maquina-sub">
-                    {m.local} · {m.usuario || 'sem usuário'} · patrimônio {m.patrimonio}
-                  </span>
-                </span>
-                <span className="item-maquina-selos">
-                  <span className="pilula-status" style={{ background: office.fundo, color: office.texto }}>
-                    Office: {m.office}
-                  </span>
-                  <span className="pilula-status" style={{ background: 'var(--c-f3f5f8)', color: corSituacao(m.situacao) }}>
-                    {m.situacao}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-          {atual.busca.maquinas.length === 0 && <p className="lista-vazia">Nenhuma máquina encontrada para “{q}”.</p>}
-        </div>
+                </button>
+              ))}
+              {maquinasVistas.length === 0 && <p className="lista-vazia">As máquinas que você abrir aparecem aqui.</p>}
+            </>
+          )}
+
+          {procurando && !atual && <span className="inventario-resumo">Procurando…</span>}
+          {atual?.erro && (
+            <p role="alert" className="caixa-erro">
+              {atual.erro}
+            </p>
+          )}
+          {atual?.busca?.temMais && (
+            <span className="aviso-muitos">
+              Mostrando {atual.busca.maquinas.length} de {atual.busca.total}. Refine a busca para achar mais rápido.
+            </span>
+          )}
+          {atual?.busca && (
+            <div className="lista-maquinas">
+              {atual.busca.maquinas.map((m) => {
+                const office = coresOffice(m.office)
+                return (
+                  <button key={m.nSemin} type="button" className="item-maquina" onClick={() => p.aoAbrir(m.nSemin, 'ident')}>
+                    <b className="item-maquina-codigo">{m.nSemin}</b>
+                    <span className="item-maquina-meio">
+                      <span className="item-maquina-titulo">
+                        {m.tipo} {m.modelo}
+                      </span>
+                      <span className="item-maquina-sub">
+                        {m.local} · {m.usuario || 'sem usuário'} · patrimônio {m.patrimonio}
+                      </span>
+                    </span>
+                    <span className="item-maquina-selos">
+                      <span className="pilula-status" style={{ background: office.fundo, color: office.texto }}>
+                        Office: {m.office}
+                      </span>
+                      <span className="pilula-status" style={{ background: 'var(--c-f3f5f8)', color: corSituacao(m.situacao) }}>
+                        {m.situacao}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+              {atual.busca.maquinas.length === 0 && <p className="lista-vazia">Nenhuma máquina encontrada para “{q}”.</p>}
+            </div>
+          )}
+        </>
       )}
     </>
   )

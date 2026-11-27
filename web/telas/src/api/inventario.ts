@@ -96,3 +96,11 @@ export const desfazerBaixa = (nSemin: string, a: Autoria) =>
     method: 'DELETE',
     headers: { ...(a.chave ? { [CABECALHO_CHAVE]: a.chave } : {}), [CABECALHO_USUARIO]: a.usuario },
   })
+
+/** Uma movimentação registrada (aba Movimentações). chamado vazio = sem chamado ligado. */
+export type Movimentacao = { nSemin: string; de: string; para: string; motivo: string; quando: string; tecnico: string; chamado: string }
+export type LinhaMovimentacao = { movimentacao: Movimentacao; item: string }
+
+/** Movimentações entre `de` e `ate` (o dia `ate` inteiro), da mais nova para a mais antiga. `q` procura sem acento. */
+export const listarMovimentacoes = (de: string, ate: string, q: string) =>
+  pedir<LinhaMovimentacao[]>(`/api/inventario/movimentacoes?${new URLSearchParams({ de, ate, q })}`)

@@ -22,6 +22,7 @@ type Props = {
   aoGerarPdf: () => void
   /** Presente quando quem usa pode assumir (Técnico e Chefe de TI). */
   aoAssumir?: () => void
+  podeMovimentar?: boolean
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
@@ -145,6 +146,7 @@ export function FichaChamado(p: Props) {
               tecnicos={p.tecnicos}
               agora={p.agora}
               aoSalvar={p.aoSalvar}
+              podeMovimentar={p.podeMovimentar}
             />
           </>
         )}

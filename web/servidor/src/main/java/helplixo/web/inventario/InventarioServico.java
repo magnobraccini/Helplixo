@@ -165,6 +165,29 @@ public class InventarioServico {
 
     public Maquina movimentar(String nSemin, PedidoMovimentacao p) {
         Maquina atual = existente(nSemin);
+        List<String> erros = errosDaMovimentacao(atual, p);
+        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+        return aplicarMovimentacao(atual, p);
+    }
+
+    /**
+     * Confere uma movimentação sem gravar nada (o fechamento do chamado usa isto para conferir tudo antes de salvar).
+     * Máquina que não existe vira erro de regra, não 404.
+     */
+    public List<String> conferirMovimentacao(String nSemin, PedidoMovimentacao p) {
+        String codigo = nSemin == null ? "" : nSemin.trim().toUpperCase();
+        if (codigo.isEmpty()) return new ArrayList<>(List.of("Informe o Nº Semin da máquina movimentada."));
+        return maquinas.porNSemin(codigo)
+                .map(m -> errosDaMovimentacao(m, p))
+                .orElseGet(() -> {
+                    List<String> erros = new ArrayList<>(List.of("A máquina " + codigo + " não está no inventário."));
+                    if (p.motivo() == null || p.motivo().isBlank()) erros.add("Informe o motivo da movimentação.");
+                    if (p.destino() == null || p.destino().isBlank()) erros.add("Escolha para onde ela foi.");
+                    return erros;
+                });
+    }
+
+    private List<String> errosDaMovimentacao(Maquina atual, PedidoMovimentacao p) {
         List<String> erros = new ArrayList<>();
         if (atual.baixada()) erros.add("A máquina " + atual.nSemin() + " foi baixada e não pode ser movimentada.");
         if (p.destino() == null || p.destino().isBlank()) erros.add("Escolha para onde ela foi.");
@@ -176,8 +199,10 @@ public class InventarioServico {
         if (p.chamado() != null && !p.chamado().isBlank() && chamados.porNumero(p.chamado().trim()).isEmpty()) {
             erros.add("O chamado " + p.chamado().trim() + " não existe.");
         }
-        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+        return erros;
+    }
 
+    private Maquina aplicarMovimentacao(Maquina atual, PedidoMovimentacao p) {
         String destino = p.destino().trim();
         Maquina nova = atual.noLocal(destino, situacaoDoLocal(destino));
         maquinas.salvar(nova);
