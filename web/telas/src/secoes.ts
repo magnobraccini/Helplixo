@@ -29,6 +29,17 @@ export function definicaoDe(secao: Secao): DefinicaoSecao {
 /** Perfil de quem está usando. Provisório até existir o login (o servidor usa o cabeçalho X-Cargo). */
 export const PERFIL_PROVISORIO = 'Triagem'
 
+export const PERFIS = ['Triagem', 'Técnico', 'Chefe de TI']
+
+/**
+ * Até existir o login, dá para testar outro perfil pelo endereço: ?perfil=Técnico ou ?perfil=Chefe%20de%20TI.
+ * Sem o parâmetro (ou com um perfil que não existe), vale a Triagem.
+ */
+export function perfilDoEndereco(busca: string = window.location.search): string {
+  const pedido = new URLSearchParams(busca).get('perfil')
+  return pedido && PERFIS.includes(pedido) ? pedido : PERFIL_PROVISORIO
+}
+
 /** Quem é "você" em cada perfil, como na maquete (cargos). Provisório até existir o login. */
 export const PESSOA_DO_PERFIL: Record<string, string> = { 'Triagem': 'Lúcia', 'Técnico': 'Magno', 'Chefe de TI': 'Rafael' }
 

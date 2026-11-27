@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { buscarChamado, listarChamados, PODEM_REGISTRAR, type Chamado, type QuemRegistra } from '../api/chamados'
+import { assumirChamado, buscarChamado, listarChamados, PODEM_ATRIBUIR, PODEM_REGISTRAR, trocarTecnico, type Chamado, type QuemRegistra } from '../api/chamados'
+import { ErroDaApi } from '../api/cliente'
 import { CabecalhoPagina } from '../leiaute/CabecalhoPagina'
 import { DIA, idade, inicioDoDia, instante, isoData } from '../util/datas'
 import { formularioNovo, type DadosFormulario, type Filtro } from './estado'
@@ -42,6 +43,7 @@ export function TelaChamados(p: Props) {
   const [pdf, setPdf] = useState<Chamado[] | null>(null)
   const [registrando, setRegistrando] = useState(false)
   const podeRegistrar = PODEM_REGISTRAR.includes(p.quem.cargo)
+  const podeAtribuir = PODEM_ATRIBUIR.includes(p.quem.cargo)
 
   // O período decide o que vem do servidor; status, secretaria, técnico e busca filtram aqui.
   // (O pedido só muda quando vira o dia, por isso o "hoje" e não o minuto.)
@@ -99,6 +101,28 @@ export function TelaChamados(p: Props) {
     const lista = selecionados.map((n) => detalhes[n] ?? doPeriodo.find((c) => c.numero === n)).filter((c): c is Chamado => !!c)
     if (lista.length) setPdf(lista)
   }
+  // Assumir e trocar técnico: o servidor devolve o chamado como ficou, e ele entra na lista e na ficha.
+  const trocarNaTela = (c: Chamado) => {
+    setDetalhes((d) => ({ ...d, [c.numero]: c }))
+    setCarga((k) => ({ ...k, doPeriodo: k.doPeriodo.map((x) => (x.numero === c.numero ? c : x)) }))
+  }
+  const falhou = (falha: unknown) =>
+    p.avisar(falha instanceof ErroDaApi ? falha.erros.join(' ') : 'Não foi possível falar com o servidor. Confira se ele está no ar.')
+  const assumir = (numero: string) =>
+    assumirChamado(numero, p.quem)
+      .then((c) => {
+        trocarNaTela(c)
+        p.avisar(`Você assumiu o chamado ${c.numero}. Status: em andamento.`)
+      })
+      .catch(falhou)
+  const mudarTecnico = (numero: string, tecnico: string) =>
+    trocarTecnico(numero, tecnico, p.quem)
+      .then((c) => {
+        trocarNaTela(c)
+        p.avisar(c.tecnico ? `Chamado ${c.numero} agora está com ${c.tecnico}.` : `Chamado ${c.numero} ficou sem técnico.`)
+      })
+      .catch(falhou)
+
   const registrado = (c: Chamado) => {
     setRegistrando(false)
     setRecarga((n) => n + 1)
@@ -141,6 +165,7 @@ export function TelaChamados(p: Props) {
             p.aoVoltar()
           }}
           aoGerarPdf={() => setPdf([chamado])}
+          aoAssumir={podeAtribuir ? () => void assumir(chamado.numero) : undefined}
           formulario={formulario}
           aoMudarFormulario={(d) => setFormularios((f) => ({ ...f, [chamado.numero]: d }))}
           aoSalvar={salvo}
@@ -174,6 +199,8 @@ export function TelaChamados(p: Props) {
         aoMudarSelecao={setSelecionados}
         aoGerarPdf={gerarPdfDosSelecionados}
         avisar={p.avisar}
+        podeTrocarTecnico={podeAtribuir}
+        aoTrocarTecnico={(n, t) => void mudarTecnico(n, t)}
         acaoNaBarra={
           podeRegistrar && (
             <button type="button" className="botao botao-principal botao-registrar" onClick={() => setRegistrando(true)} aria-expanded={registrando}>

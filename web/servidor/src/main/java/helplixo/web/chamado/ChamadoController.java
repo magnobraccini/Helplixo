@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -30,12 +31,15 @@ public class ChamadoController {
     private final ChamadoRepositorio repositorio;
     private final ChamadoServico servico;
     private final RegistroChamadoServico registro;
+    private final AtribuicaoChamadoServico atribuicao;
     private final Clock relogio;
 
-    public ChamadoController(ChamadoRepositorio repositorio, ChamadoServico servico, RegistroChamadoServico registro, Clock relogio) {
+    public ChamadoController(ChamadoRepositorio repositorio, ChamadoServico servico, RegistroChamadoServico registro,
+                             AtribuicaoChamadoServico atribuicao, Clock relogio) {
         this.repositorio = repositorio;
         this.servico = servico;
         this.registro = registro;
+        this.atribuicao = atribuicao;
         this.relogio = relogio;
     }
 
@@ -89,6 +93,22 @@ public class ChamadoController {
      * Corpo: {"status": "Fechado", "anotacao": "...", "quando": "2026-11-26T10:30", "tecnico": "Magno"}
      * Erro de regra: 422 com {"erros": [...]}.
      */
+    /** "Assumir chamado": quem assume vira o técnico e o chamado passa a Em andamento. Técnico e Chefe de TI. */
+    @PostMapping("/{numero}/assumir")
+    public Chamado assumir(@PathVariable String numero,
+                           @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                           @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return atribuicao.assumir(detalhe(numero), usuario, cargo);
+    }
+
+    /** Escolhe ou troca o técnico (vazio = sem técnico). Corpo: {"tecnico": "Diego"}. Técnico e Chefe de TI. */
+    @PutMapping("/{numero}/tecnico")
+    public Chamado trocarTecnico(@PathVariable String numero, @RequestBody AtribuicaoChamadoServico.PedidoTecnico pedido,
+                                 @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                                 @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return atribuicao.trocarTecnico(detalhe(numero), pedido, usuario, cargo);
+    }
+
     @PostMapping("/{numero}/resultado")
     public ChamadoServico.Resultado registrarResultado(@PathVariable String numero, @RequestBody ChamadoServico.PedidoResultado pedido) {
         return servico.registrar(detalhe(numero), pedido);

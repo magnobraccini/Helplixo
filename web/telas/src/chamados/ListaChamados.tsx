@@ -34,6 +34,9 @@ type Props = {
   avisar: (mensagem: string) => void
   /** Na barra das abas, à direita (o "Registrar chamado"). */
   acaoNaBarra?: ReactNode
+  /** Técnico e Chefe de TI trocam o técnico na própria linha (menos nos fechados). */
+  podeTrocarTecnico?: boolean
+  aoTrocarTecnico?: (numero: string, tecnico: string) => void
   /** Entre os filtros e a lista (o formulário de registro ou o aviso de permissão). */
   antesDaLista?: ReactNode
 }
@@ -241,7 +244,25 @@ export function ListaChamados(p: Props) {
                     <td>{c.setor}</td>
                     <td>{c.contato}</td>
                     <td className="apagado">{c.problema}</td>
-                    <td>{c.tecnico || '—'}</td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      {p.podeTrocarTecnico && c.status !== 'Fechado' ? (
+                        <select
+                          className="select-tecnico"
+                          aria-label={`Técnico do chamado ${c.numero}`}
+                          value={c.tecnico ?? ''}
+                          onChange={(e) => p.aoTrocarTecnico?.(c.numero, e.target.value)}
+                        >
+                          <option value="">—</option>
+                          {[...new Set([...p.tecnicos, ...(c.tecnico ? [c.tecnico] : [])])].map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        c.tecnico || '—'
+                      )}
+                    </td>
                     <td className="nowrap">
                       <span className="pilula-status" style={{ background: cores.fundo, color: cores.texto }}>
                         {c.status}

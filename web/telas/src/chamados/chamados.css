@@ -257,3 +257,9 @@
 }
 .nota-sem-permissao svg { flex: none; margin-top: 2px; }
 .botao-registrar { display: flex; align-items: center; gap: 6px; }
+/* ---------- assumir e trocar técnico (maquete, linhas 675 e 712) ---------- */
+.botao-assumir { background: var(--c-fbf3db); color: var(--c-6b4f0e); font-weight: 600; }
+.select-tecnico {
+  width: 92px; min-height: 30px; padding: 0 4px; border: 1px solid var(--c-d5dbe4); border-radius: 6px;
+  font-size: 13px; color: var(--c-1e2430); background: var(--c-ffffff);
+}

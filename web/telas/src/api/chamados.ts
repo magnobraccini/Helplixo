@@ -71,6 +71,19 @@ export type QuemRegistra = { usuario: string; cargo: string }
 /** Os cargos que registram chamado (regras de negócio, "Perfis e permissões"). */
 export const PODEM_REGISTRAR = ['Triagem', 'Chefe de TI']
 
+/** Os cargos que assumem chamado e escolhem ou trocam o técnico. */
+export const PODEM_ATRIBUIR = ['Técnico', 'Chefe de TI']
+
+const comQuem = (quem: QuemRegistra) => ({ 'Content-Type': 'application/json', 'X-Usuario': quem.usuario, 'X-Cargo': quem.cargo })
+
+/** "Assumir chamado": quem assume vira o técnico e o chamado passa a Em andamento. */
+export const assumirChamado = (numero: string, quem: QuemRegistra) =>
+  pedir<Chamado>(`/api/chamados/${encodeURIComponent(numero)}/assumir`, { method: 'POST', headers: comQuem(quem) })
+
+/** Escolhe ou troca o técnico ('' = sem técnico). */
+export const trocarTecnico = (numero: string, tecnico: string, quem: QuemRegistra) =>
+  pedir<Chamado>(`/api/chamados/${encodeURIComponent(numero)}/tecnico`, { method: 'PUT', headers: comQuem(quem), body: JSON.stringify({ tecnico }) })
+
 export const opcoesDoRegistro = () => pedir<FormularioRegistro>('/api/chamados/opcoes')
 
 /** Registra um chamado novo. Erro de regra: ErroDaApi 422 com a lista de erros. */

@@ -26,7 +26,7 @@ import { Lateral } from './leiaute/Lateral'
 import { Topo } from './leiaute/Topo'
 import { useAvisoRapido } from './leiaute/useAvisoRapido'
 import './leiaute/leiaute.css'
-import { definicaoDe, PERFIL_PROVISORIO, PESSOA_DO_PERFIL, TECNICOS_PROVISORIOS, type Secao } from './secoes'
+import { definicaoDe, perfilDoEndereco, PESSOA_DO_PERFIL, TECNICOS_PROVISORIOS, type Secao } from './secoes'
 import { useTema } from './tema/useTema'
 import { lerRecentes, registrarRecente, type Recente } from './util/recentes'
 import { useAgora } from './util/useAgora'
@@ -55,7 +55,9 @@ function App() {
   const def = definicaoDe(secao)
   const [lembretes, setLembretes] = useState<Lembrete[]>([])
   const [recargaLembretes, setRecargaLembretes] = useState(0)
-  const quem = { usuario: PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO, cargo: PERFIL_PROVISORIO }
+  const [perfil] = useState(() => perfilDoEndereco())
+  const eu = PESSOA_DO_PERFIL[perfil] ?? perfil
+  const quem = { usuario: eu, cargo: perfil }
 
   // Lembretes do calendário: aparecem só no sino. Confere a cada minuto e depois de cada mudança.
   useEffect(() => {
@@ -170,7 +172,7 @@ function App() {
       <div className="conteudo">
         <Topo
           caminho={caminho}
-          perfil={PERFIL_PROVISORIO}
+          perfil={perfil}
           editando={edicao.ligado}
           notificacoes={notificacoes}
           aoAbrirNotificacao={() => setSecao('calendario')}
@@ -205,8 +207,8 @@ function App() {
           {secao === 'inicio' && (
             <section className="secao">
               <TelaInicio
-                perfil={PERFIL_PROVISORIO}
-                eu={PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO}
+                perfil={perfil}
+                eu={eu}
                 agora={agora}
                 recentes={recentes.slice(0, 5)}
                 aoAbrirChamado={abrirChamado}
@@ -228,7 +230,7 @@ function App() {
               aoVisitar={visitarMaquina}
               vistas={recentes}
               editando={edicao.ligado}
-              autoria={{ chave: edicao.chave, usuario: PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO }}
+              autoria={{ chave: edicao.chave, usuario: eu }}
               avisar={avisar}
               tecnicos={TECNICOS_PROVISORIOS}
               agora={agora}

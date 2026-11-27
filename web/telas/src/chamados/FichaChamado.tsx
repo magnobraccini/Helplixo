@@ -20,6 +20,8 @@ type Props = {
   aoTrocarAba: (aba: AbaChamado) => void
   aoVoltar: () => void
   aoGerarPdf: () => void
+  /** Presente quando quem usa pode assumir (Técnico e Chefe de TI). */
+  aoAssumir?: () => void
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
@@ -42,6 +44,11 @@ export function FichaChamado(p: Props) {
           ← Voltar para Chamados
         </button>
         <span className="espaco" />
+        {p.aoAssumir && c.status === 'Aberto' && (
+          <button type="button" className="botao botao-assumir" onClick={p.aoAssumir}>
+            Assumir chamado
+          </button>
+        )}
         <button type="button" className="botao" onClick={p.aoGerarPdf}>
           Gerar PDF
         </button>
