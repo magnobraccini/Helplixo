@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type { Chamado } from '../api/chamados'
 import { fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { Filtro, FiltroStatus } from './estado'
@@ -32,6 +32,10 @@ type Props = {
   aoMudarSelecao: (numeros: string[]) => void
   aoGerarPdf: () => void
   avisar: (mensagem: string) => void
+  /** Na barra das abas, à direita (o "Registrar chamado"). */
+  acaoNaBarra?: ReactNode
+  /** Entre os filtros e a lista (o formulário de registro ou o aviso de permissão). */
+  antesDaLista?: ReactNode
 }
 
 export function ListaChamados(p: Props) {
@@ -80,6 +84,8 @@ export function ListaChamados(p: Props) {
             </button>
           ))}
         </div>
+        <span className="espaco" />
+        {p.acaoNaBarra}
       </div>
 
       <div className="filtros">
@@ -133,6 +139,8 @@ export function ListaChamados(p: Props) {
           <input type="search" value={filtro.busca} onChange={(e) => mudar({ busca: e.target.value })} placeholder="Nº, Semin, contato…" />
         </label>
       </div>
+
+      {p.antesDaLista}
 
       {p.erro && (
         <p role="alert" className="caixa-erro">

@@ -10,6 +10,7 @@ import java.util.List;
  * naoComputavel = fica fora das estatísticas.
  * andamento = as anotações, da mais antiga para a mais nova.
  * fechamento = o resultado final; só existe enquanto o chamado está Fechado.
+ * registradoPor = quem registrou, "Nome (cargo)"; vazio nos chamados antigos.
  */
 public record Chamado(
         String numero,
@@ -28,7 +29,8 @@ public record Chamado(
         boolean naoComputavel,
         LocalDateTime abertoEm,
         List<Anotacao> andamento,
-        Fechamento fechamento) {
+        Fechamento fechamento,
+        String registradoPor) {
 
     public Chamado {
         andamento = andamento == null ? List.of() : List.copyOf(andamento);
@@ -47,7 +49,7 @@ public record Chamado(
     /** Cópia deste chamado com outro status, andamento, fechamento e técnico. */
     Chamado com(StatusChamado novoStatus, List<Anotacao> novoAndamento, Fechamento novoFechamento, String novoTecnico) {
         return new Chamado(numero, nSemin, setor, contato, email, problema, descricao, observacao, novoTecnico, area,
-                novoStatus, urgencia, ocorrencia, naoComputavel, abertoEm, novoAndamento, novoFechamento);
+                novoStatus, urgencia, ocorrencia, naoComputavel, abertoEm, novoAndamento, novoFechamento, registradoPor);
     }
 
     List<Anotacao> andamentoMais(List<Anotacao> novas) {

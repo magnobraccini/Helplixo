@@ -222,3 +222,38 @@
   .pdf-folha:last-child { break-after: auto; }
 }
 .espaco { flex: 1; }
+
+/* ---------- registrar chamado (maquete, linhas 568 a 646) ---------- */
+.form-registro { box-shadow: 0 0 0 1px var(--c-e1e6ed), 0 6px 18px rgba(15, 15, 15, 0.08); border-radius: 10px; padding: 16px 18px; }
+.form-registro .campo textarea {
+  padding: 8px; border: 1px solid var(--c-d5dbe4); border-radius: 6px; font: inherit; font-size: 14px;
+  color: var(--c-1e2430); background: var(--c-ffffff); resize: vertical;
+}
+.form-registro .campo input:disabled { background: var(--c-f3f5f8); }
+.campo-fixo {
+  min-height: 36px; padding: 0 10px; border-radius: 6px; background: var(--c-f3f5f8);
+  display: flex; align-items: center; font-size: 14px; color: var(--c-1e2430);
+}
+.campo-numero { font-family: SFMono-Regular, Menlo, Consolas, monospace; }
+.campo-maquina { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.sugestoes-maquina {
+  display: flex; flex-direction: column; padding: 4px; border-radius: 8px; background: var(--c-ffffff);
+  box-shadow: 0 0 0 1px var(--c-e1e6ed), 0 8px 20px rgba(15, 15, 15, 0.12);
+}
+.sugestoes-maquina button {
+  display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent;
+  cursor: pointer; text-align: left; font-size: 13px; color: var(--c-1e2430);
+}
+.sugestoes-maquina button:hover, .sugestoes-maquina button:focus-visible { background: var(--menu-ativo); }
+.sugestoes-maquina span { color: var(--c-677085); }
+.dica-ok { color: var(--c-2f5a2b); }
+.dica-erro { color: var(--c-8a2a27); }
+.caixa-marcar { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--c-4a5263); }
+.grade-campos-fim { align-items: end; }
+.lista-erros { display: flex; flex-direction: column; gap: 2px; }
+.nota-sem-permissao {
+  display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; background: var(--c-eef1f5);
+  color: var(--c-3f4757); font-size: 14px; line-height: 1.5;
+}
+.nota-sem-permissao svg { flex: none; margin-top: 2px; }
+.botao-registrar { display: flex; align-items: center; gap: 6px; }

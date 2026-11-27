@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { buscarChamado, listarChamados, type Chamado } from '../api/chamados'
+import { buscarChamado, listarChamados, PODEM_REGISTRAR, type Chamado, type QuemRegistra } from '../api/chamados'
 import { CabecalhoPagina } from '../leiaute/CabecalhoPagina'
 import { DIA, idade, inicioDoDia, instante, isoData } from '../util/datas'
 import { formularioNovo, type DadosFormulario, type Filtro } from './estado'
 import { FichaChamado, type AbaChamado } from './FichaChamado'
 import { ListaChamados } from './ListaChamados'
 import { VisualizarPdf } from './VisualizarPdf'
+import { FormRegistro } from './FormRegistro'
 import { intervaloDoPeriodo } from './regras'
 import './chamados.css'
 
@@ -24,6 +25,8 @@ type Props = {
   avisar: (mensagem: string) => void
   tecnicos: string[]
   agora: number
+  /** Quem está usando (até existir o login). Decide se pode registrar e escolher técnico. */
+  quem: QuemRegistra
 }
 
 /** O que chegou do servidor e de qual pedido (chave). Enquanto a chave não bate, a lista está carregando. */
@@ -37,6 +40,8 @@ export function TelaChamados(p: Props) {
   const [recarga, setRecarga] = useState(0)
   const [selecionados, setSelecionados] = useState<string[]>([])
   const [pdf, setPdf] = useState<Chamado[] | null>(null)
+  const [registrando, setRegistrando] = useState(false)
+  const podeRegistrar = PODEM_REGISTRAR.includes(p.quem.cargo)
 
   // O período decide o que vem do servidor; status, secretaria, técnico e busca filtram aqui.
   // (O pedido só muda quando vira o dia, por isso o "hoje" e não o minuto.)
@@ -94,6 +99,13 @@ export function TelaChamados(p: Props) {
     const lista = selecionados.map((n) => detalhes[n] ?? doPeriodo.find((c) => c.numero === n)).filter((c): c is Chamado => !!c)
     if (lista.length) setPdf(lista)
   }
+  const registrado = (c: Chamado) => {
+    setRegistrando(false)
+    setRecarga((n) => n + 1)
+    p.aoMudarFiltro({ ...filtro, status: 'Aberto' })
+    p.avisar(`Chamado ${c.numero} registrado para ${c.contato} (${c.setor})${c.nSemin ? `, máquina ${c.nSemin}` : ', sem máquina'}.`)
+  }
+
   const janelaPdf = pdf && <VisualizarPdf chamados={pdf} aoFechar={() => setPdf(null)} />
 
   const abrir = (numero: string, aba: AbaChamado) => {
@@ -162,6 +174,38 @@ export function TelaChamados(p: Props) {
         aoMudarSelecao={setSelecionados}
         aoGerarPdf={gerarPdfDosSelecionados}
         avisar={p.avisar}
+        acaoNaBarra={
+          podeRegistrar && (
+            <button type="button" className="botao botao-principal botao-registrar" onClick={() => setRegistrando(true)} aria-expanded={registrando}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Registrar chamado
+            </button>
+          )
+        }
+        antesDaLista={
+          !podeRegistrar ? (
+            <div role="note" className="nota-sem-permissao">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span>Chamados novos são registrados pela triagem e pelos chefes de TI, a partir dos e-mails recebidos. Você pode assumir, atender e fechar chamados.</span>
+            </div>
+          ) : (
+            registrando && (
+              <FormRegistro
+                quem={p.quem}
+                podeEscolherTecnico={p.quem.cargo === 'Chefe de TI'}
+                tecnicos={p.tecnicos}
+                agora={p.agora}
+                aoRegistrar={registrado}
+                aoCancelar={() => setRegistrando(false)}
+              />
+            )
+          )
+        }
       />
       {janelaPdf}
     </>

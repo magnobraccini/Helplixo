@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Repository;
@@ -54,6 +55,19 @@ public class ChamadoRepositorio {
                 .filter(c -> c.nSemin() != null && c.nSemin().equalsIgnoreCase(nSemin))
                 .sorted(Comparator.comparing(Chamado::abertoEm).reversed())
                 .toList();
+    }
+
+    /** O número do próximo chamado: o maior número guardado mais 1. */
+    public synchronized String proximoNumero() {
+        long maior = chamados.stream().map(Chamado::numero).filter(n -> n.matches("\\d+")).mapToLong(Long::parseLong).max().orElse(0);
+        return String.valueOf(maior + 1);
+    }
+
+    /** Guarda um chamado novo com o próximo número (o número nunca se repete, mesmo com dois registros ao mesmo tempo). */
+    public synchronized Chamado adicionar(Function<String, Chamado> criarComNumero) {
+        Chamado novo = criarComNumero.apply(proximoNumero());
+        chamados.add(novo);
+        return novo;
     }
 
     /** Troca o chamado guardado pela versão nova (mesmo número). */

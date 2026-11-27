@@ -27,6 +27,8 @@ export type Chamado = {
   abertoEm: string
   andamento: Anotacao[]
   fechamento: Fechamento | null
+  /** Quem registrou, "Nome (cargo)"; vazio nos chamados antigos. */
+  registradoPor?: string | null
 }
 
 export type PedidoResultado = {
@@ -44,6 +46,40 @@ export function listarChamados(de: string, ate: string, status?: StatusChamado):
   const q = new URLSearchParams({ de, ate })
   if (status) q.set('status', status)
   return pedir<Chamado[]>(`/api/chamados?${q}`)
+}
+
+export type OpcoesRegistro = { setores: string[]; problemas: string[]; areas: string[]; urgencias: string[]; ocorrencias: string[] }
+export type FormularioRegistro = { proximoNumero: string; opcoes: OpcoesRegistro }
+export type PedidoRegistro = {
+  nSemin: string
+  semMaquina: boolean
+  setor: string
+  contato: string
+  email: string
+  problema: string
+  descricao: string
+  observacao: string
+  tecnico: string
+  area: string
+  urgencia: string
+  ocorrencia: string
+  naoComputavel: boolean
+}
+/** Quem registra, até existir o login (cabeçalhos X-Usuario e X-Cargo). */
+export type QuemRegistra = { usuario: string; cargo: string }
+
+/** Os cargos que registram chamado (regras de negócio, "Perfis e permissões"). */
+export const PODEM_REGISTRAR = ['Triagem', 'Chefe de TI']
+
+export const opcoesDoRegistro = () => pedir<FormularioRegistro>('/api/chamados/opcoes')
+
+/** Registra um chamado novo. Erro de regra: ErroDaApi 422 com a lista de erros. */
+export function registrarChamado(p: PedidoRegistro, quem: QuemRegistra): Promise<Chamado> {
+  return pedir<Chamado>('/api/chamados', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Usuario': quem.usuario, 'X-Cargo': quem.cargo },
+    body: JSON.stringify(p),
+  })
 }
 
 export function buscarChamado(numero: string): Promise<Chamado> {

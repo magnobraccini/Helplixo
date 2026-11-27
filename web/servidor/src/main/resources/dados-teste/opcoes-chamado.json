@@ -1,0 +1,26 @@
+{
+  "setores": [
+    "Controle Interno - GABINETE",
+    "Gabinete - GABINETE",
+    "Tributação - SEFAZ",
+    "Recursos Humanos - SEAD",
+    "Protocolo - SEAD",
+    "Informática - SMED",
+    "Diretoria Obras - SEMOB"
+  ],
+  "problemas": [
+    "Sistema da Folha",
+    "Impressora",
+    "Rede / Internet",
+    "Pasta compartilhada",
+    "E-mail / Senha",
+    "Certificado digital",
+    "Telefone / Ramal",
+    "Hardware",
+    "Instalação de programa",
+    "Outro"
+  ],
+  "areas": ["Sup. Técnico", "Redes", "Sistemas"],
+  "urgencias": ["Baixa", "Normal", "Alta", "Urgente"],
+  "ocorrencias": ["Solicitação", "Defeito", "Instalação", "Configuração", "Acesso / senha", "Dúvida"]
+}

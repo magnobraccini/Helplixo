@@ -198,6 +198,7 @@ function App() {
               avisar={avisar}
               tecnicos={TECNICOS_PROVISORIOS}
               agora={agora}
+              quem={quem}
             />
           </section>
 

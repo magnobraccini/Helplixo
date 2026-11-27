@@ -2,6 +2,8 @@ package helplixo.web.chamado;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import helplixo.web.Cargos;
+import helplixo.web.inventario.InventarioController;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -10,7 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,12 +29,32 @@ public class ChamadoController {
 
     private final ChamadoRepositorio repositorio;
     private final ChamadoServico servico;
+    private final RegistroChamadoServico registro;
     private final Clock relogio;
 
-    public ChamadoController(ChamadoRepositorio repositorio, ChamadoServico servico, Clock relogio) {
+    public ChamadoController(ChamadoRepositorio repositorio, ChamadoServico servico, RegistroChamadoServico registro, Clock relogio) {
         this.repositorio = repositorio;
         this.servico = servico;
+        this.registro = registro;
         this.relogio = relogio;
+    }
+
+    /** Para abrir o formulário de registro: o próximo número e as listas (setores, problemas, áreas, urgências, ocorrências). */
+    @GetMapping("/opcoes")
+    public RegistroChamadoServico.Formulario opcoes() {
+        return registro.formulario();
+    }
+
+    /**
+     * Registra um chamado novo (nasce Aberto, com o próximo número).
+     * Quem registra: cabeçalhos X-Usuario e X-Cargo, até existir o login. Erro de regra: 422 com {"erros": [...]}.
+     */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Chamado registrar(@RequestBody RegistroChamadoServico.PedidoRegistro pedido,
+                             @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                             @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return registro.registrar(pedido, usuario, cargo);
     }
 
     @GetMapping
