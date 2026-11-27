@@ -4,6 +4,7 @@ import { darBaixa, desfazerBaixa, type Autoria, type FichaMaquina as Ficha, type
 import { fmt, instante } from '../util/datas'
 import { FormMaquina } from './FormMaquina'
 import { FormMovimentacao } from './FormMovimentacao'
+import { FormSoftware } from './FormSoftware'
 import { MOTIVOS_BAIXA, coresGarantia, coresHistorico, coresOffice, corSituacao, diaBr } from './regras'
 
 export type AbaMaquina = 'ident' | 'compra' | 'soft' | 'hist'
@@ -252,6 +253,7 @@ export function FichaMaquina(p: Props) {
             ) : (
               <p className="lista-vazia">Nenhum sistema da prefeitura cadastrado.</p>
             )}
+            {p.editando && <FormSoftware nSemin={m.nSemin} autoria={p.autoria} aoAdicionar={p.aoMudar} />}
           </>
         )}
 

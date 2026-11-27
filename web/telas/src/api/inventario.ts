@@ -104,3 +104,11 @@ export type LinhaMovimentacao = { movimentacao: Movimentacao; item: string }
 /** Movimentações entre `de` e `ate` (o dia `ate` inteiro), da mais nova para a mais antiga. `q` procura sem acento. */
 export const listarMovimentacoes = (de: string, ate: string, q: string) =>
   pedir<LinhaMovimentacao[]>(`/api/inventario/movimentacoes?${new URLSearchParams({ de, ate, q })}`)
+
+/** Software comercial (nome, licença, tipo) ou sistema da prefeitura (nome, linguagem). Licença e linguagem vazias viram "—". */
+export type PedidoSoftware = { categoria: 'comercial' | 'pmsl'; nome: string; licenca: string; tipo: string; linguagem: string }
+export const TIPOS_LICENCA = ['OEM', 'Volume', 'Assinatura', 'Gratuito']
+
+/** Adiciona um software à máquina. Exige o modo edição (chave no cabeçalho). */
+export const adicionarSoftware = (nSemin: string, p: PedidoSoftware, a: Autoria) =>
+  pedir<Maquina>(`${base(nSemin)}/softwares`, { method: 'POST', ...json(p, a) })

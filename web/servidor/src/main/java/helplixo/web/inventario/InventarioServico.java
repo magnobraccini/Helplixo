@@ -211,6 +211,48 @@ public class InventarioServico {
         return nova;
     }
 
+    // ---------- softwares (maquete: adicionarSoft) ----------
+
+    /** Tipos de licença do software comercial, como na maquete. */
+    static final List<String> TIPOS_LICENCA = List.of("OEM", "Volume", "Assinatura", "Gratuito");
+
+    /** categoria: "comercial" (nome, licença, tipo) ou "pmsl" (nome, linguagem). Licença e linguagem vazias viram "—". */
+    public record PedidoSoftware(String categoria, String nome, String licenca, String tipo, String linguagem) {}
+
+    public Maquina adicionarSoftware(String nSemin, PedidoSoftware p, String quem) {
+        Maquina atual = existente(nSemin);
+        boolean pmsl = "pmsl".equals(p.categoria());
+        List<String> erros = new ArrayList<>();
+        if (!pmsl && !"comercial".equals(p.categoria())) erros.add("Escolha a categoria: software comercial ou PMSL.");
+        String nome = semNulo(p.nome());
+        if (nome.isEmpty()) erros.add("Informe o nome do software.");
+        boolean repetido = pmsl
+                ? atual.sistemasPmsl().stream().anyMatch(s -> s.nome().equalsIgnoreCase(nome))
+                : atual.softwares().stream().anyMatch(s -> s.nome().equalsIgnoreCase(nome));
+        if (!nome.isEmpty() && repetido) erros.add(nome + " já está cadastrado nesta máquina.");
+        String tipo = semNulo(p.tipo()).isEmpty() ? "OEM" : semNulo(p.tipo());
+        if (!pmsl && !TIPOS_LICENCA.contains(tipo)) erros.add("Escolha o tipo: " + String.join(", ", TIPOS_LICENCA) + ".");
+        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+
+        List<Maquina.Software> softwares = new ArrayList<>(atual.softwares());
+        List<Maquina.SistemaPmsl> sistemas = new ArrayList<>(atual.sistemasPmsl());
+        if (pmsl) sistemas.add(new Maquina.SistemaPmsl(nome, ouTraco(p.linguagem())));
+        else softwares.add(new Maquina.Software(nome, ouTraco(p.licenca()), tipo));
+        Maquina nova = atual.comSoftwares(softwares, sistemas);
+        maquinas.salvar(nova);
+        maquinas.registrar(new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro",
+                (pmsl ? "Sistema PMSL adicionado: " : "Software adicionado: ") + nome + ".", quem));
+        return nova;
+    }
+
+    private static String semNulo(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static String ouTraco(String s) {
+        return s == null || s.isBlank() ? "—" : s.trim();
+    }
+
     // ---------- baixa ----------
 
     public Maquina darBaixa(String nSemin, PedidoBaixa p, String quem) {

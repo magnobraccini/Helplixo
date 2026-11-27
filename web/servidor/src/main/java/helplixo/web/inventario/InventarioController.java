@@ -90,6 +90,16 @@ public class InventarioController {
         return servico.movimentar(nSemin, pedido);
     }
 
+    /** Adiciona um software comercial ou um sistema da prefeitura (PMSL). Exige o modo edição. */
+    @PostMapping("/{nSemin}/softwares")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Maquina adicionarSoftware(@PathVariable String nSemin, @RequestBody InventarioServico.PedidoSoftware pedido,
+                                     @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
+                                     @RequestHeader(value = CABECALHO_USUARIO, required = false) String usuario) {
+        edicao.exigir(chave);
+        return servico.adicionarSoftware(nSemin, pedido, quem(usuario));
+    }
+
     @PostMapping("/{nSemin}/baixa")
     public Maquina darBaixa(@PathVariable String nSemin, @RequestBody InventarioServico.PedidoBaixa pedido,
                             @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
