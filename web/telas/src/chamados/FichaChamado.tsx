@@ -19,6 +19,7 @@ type Props = {
   aba: AbaChamado
   aoTrocarAba: (aba: AbaChamado) => void
   aoVoltar: () => void
+  aoGerarPdf: () => void
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
@@ -39,6 +40,10 @@ export function FichaChamado(p: Props) {
       <div className="ficha-barra">
         <button type="button" className="link-voltar" onClick={p.aoVoltar}>
           ← Voltar para Chamados
+        </button>
+        <span className="espaco" />
+        <button type="button" className="botao" onClick={p.aoGerarPdf}>
+          Gerar PDF
         </button>
       </div>
 

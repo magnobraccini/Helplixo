@@ -179,3 +179,46 @@
   align-self: flex-start; padding: 0; border: 0; background: transparent; cursor: pointer;
   font-family: SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; font-size: 14px; color: var(--c-0d6159);
 }
+
+/* ---------- PDF (maquete, linhas 1768 a 1798) ---------- */
+.fundo-pdf {
+  position: fixed; inset: 0; z-index: 46; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 24px 16px; box-sizing: border-box; overflow-y: auto; background: rgba(15, 15, 15, 0.45);
+}
+.pdf-barra { width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--c-ffffff); }
+.pdf-barra b { flex: 1; font-size: 15px; }
+.pdf-fechar { background: var(--c-ffffff); }
+.pdf-dica { width: 100%; max-width: 720px; margin: -4px 0 0; font-size: 12px; color: var(--c-ffffff); opacity: 0.85; }
+.pdf-folhas { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
+/* A folha é papel: cores fixas, iguais no tema claro e no escuro. */
+.pdf-folha {
+  box-sizing: border-box; padding: 36px 40px; background: #FFFFFF; color: #111111;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.pdf-cabecalho { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #111111; }
+.pdf-cabecalho > span { display: flex; flex-direction: column; }
+.pdf-cabecalho > span > b { font-size: 15px; }
+.pdf-cabecalho-direita { text-align: right; }
+.pdf-cabecalho-direita > b { font-size: 18px !important; }
+.pdf-folha table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.pdf-folha td { padding: 4px 0; border-bottom: 1px solid #DDDDDD; vertical-align: top; }
+.pdf-folha td:first-child { width: 30%; padding-right: 8px; color: #555555; }
+.pdf-titulo { margin: 14px 0 4px; font-weight: bold; }
+.pdf-texto { margin: 0; white-space: pre-line; }
+.pdf-assinaturas { display: flex; justify-content: space-between; gap: 24px; margin-top: 40px; font-size: 12px; }
+.pdf-assinaturas span { flex: 1; padding-top: 4px; border-top: 1px solid #111111; text-align: center; }
+.selecao-info { color: var(--c-4a5263); }
+.botao-pequeno:disabled { background: var(--c-eef1f5); color: var(--c-98a0b3); cursor: default; }
+.col-sel { width: 24px; }
+
+@media print {
+  /* Com o PDF aberto, só as folhas vão para o papel, uma por página. */
+  body:has(> .fundo-pdf) > :not(.fundo-pdf) { display: none !important; }
+  html:has(.fundo-pdf), body:has(> .fundo-pdf) { background: #FFFFFF !important; }
+  .fundo-pdf { position: static; display: block; padding: 0; overflow: visible; background: none; }
+  .pdf-barra, .pdf-dica { display: none; }
+  .pdf-folhas { max-width: none; display: block; }
+  .pdf-folha { box-shadow: none; padding: 0; break-after: page; }
+  .pdf-folha:last-child { break-after: auto; }
+}
+.espaco { flex: 1; }

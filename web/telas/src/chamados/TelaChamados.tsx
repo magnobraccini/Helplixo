@@ -5,6 +5,7 @@ import { DIA, idade, inicioDoDia, instante, isoData } from '../util/datas'
 import { formularioNovo, type DadosFormulario, type Filtro } from './estado'
 import { FichaChamado, type AbaChamado } from './FichaChamado'
 import { ListaChamados } from './ListaChamados'
+import { VisualizarPdf } from './VisualizarPdf'
 import { intervaloDoPeriodo } from './regras'
 import './chamados.css'
 
@@ -34,6 +35,8 @@ export function TelaChamados(p: Props) {
   const [detalhes, setDetalhes] = useState<Record<string, Chamado>>({})
   const [formularios, setFormularios] = useState<Record<string, DadosFormulario>>({})
   const [recarga, setRecarga] = useState(0)
+  const [selecionados, setSelecionados] = useState<string[]>([])
+  const [pdf, setPdf] = useState<Chamado[] | null>(null)
 
   // O período decide o que vem do servidor; status, secretaria, técnico e busca filtram aqui.
   // (O pedido só muda quando vira o dia, por isso o "hoje" e não o minuto.)
@@ -87,6 +90,12 @@ export function TelaChamados(p: Props) {
     p.avisar(mensagem)
   }
 
+  const gerarPdfDosSelecionados = () => {
+    const lista = selecionados.map((n) => detalhes[n] ?? doPeriodo.find((c) => c.numero === n)).filter((c): c is Chamado => !!c)
+    if (lista.length) setPdf(lista)
+  }
+  const janelaPdf = pdf && <VisualizarPdf chamados={pdf} aoFechar={() => setPdf(null)} />
+
   const abrir = (numero: string, aba: AbaChamado) => {
     // O formulário do chamado é guardado: trocar de aba ou de seção não perde o que foi digitado.
     if (!formularios[numero]) {
@@ -119,6 +128,7 @@ export function TelaChamados(p: Props) {
             setRecarga((n) => n + 1)
             p.aoVoltar()
           }}
+          aoGerarPdf={() => setPdf([chamado])}
           formulario={formulario}
           aoMudarFormulario={(d) => setFormularios((f) => ({ ...f, [chamado.numero]: d }))}
           aoSalvar={salvo}
@@ -127,6 +137,7 @@ export function TelaChamados(p: Props) {
           tecnicos={p.tecnicos}
           agora={p.agora}
         />
+        {janelaPdf}
       </>
     )
   }
@@ -147,7 +158,12 @@ export function TelaChamados(p: Props) {
         aoVerDetalhes={(n) => abrir(n, 'dados')}
         aoAtualizar={(n) => abrir(n, 'resultado')}
         aoAbrirMaquina={p.aoAbrirMaquina}
+        selecionados={selecionados}
+        aoMudarSelecao={setSelecionados}
+        aoGerarPdf={gerarPdfDosSelecionados}
+        avisar={p.avisar}
       />
+      {janelaPdf}
     </>
   )
 }
