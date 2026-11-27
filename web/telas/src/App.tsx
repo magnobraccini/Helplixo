@@ -16,11 +16,11 @@ import type { Destino } from './busca/grupos'
 import { listarLembretes, type Lembrete } from './api/calendario'
 import { faltaTexto } from './calendario/regras'
 import { TelaCalendario } from './calendario/TelaCalendario'
+import { TelaFerramentas } from './ferramentas/TelaFerramentas'
 import type { Notificacao } from './leiaute/Topo'
 import { Configuracoes } from './configuracoes/Configuracoes'
 import { SenhaEdicao } from './configuracoes/SenhaEdicao'
 import { useEdicao } from './edicao/useEdicao'
-import { CabecalhoPagina } from './leiaute/CabecalhoPagina'
 import { Capa } from './leiaute/Capa'
 import { Lateral } from './leiaute/Lateral'
 import { Topo } from './leiaute/Topo'
@@ -263,10 +263,9 @@ function App() {
             </section>
           )}
 
-          {!['chamados', 'inicio', 'inventario', 'processos', 'contatos', 'calendario'].includes(secao) && (
+          {secao === 'ferramentas' && (
             <section className="secao">
-              <CabecalhoPagina titulo={def.titulo} subtitulo={def.subtitulo} />
-              <p className="pagina-em-breve">Esta tela entra nos próximos passos.</p>
+              <TelaFerramentas avisar={avisar} />
             </section>
           )}
         </main>

@@ -1,0 +1,34 @@
+/* Ferramentas, copiada da maquete (web/docs/maquete-v32.dc.html, linhas 1699 a 1715). */
+
+.nota-ferramentas {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--c-e7f3f8);
+  /* A maquete usa #1D3F52 fixo; o token tem versão escura e continua legível no tema escuro. */
+  color: var(--c-1d4f68);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.nota-ferramentas svg { flex: none; margin-top: 2px; }
+.lista-ferramentas { margin: 0; padding: 0; list-style: none; }
+.ferramenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-e4e8ee);
+}
+.ferramenta-textos { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ferramenta-nome { font-size: 15px; font-weight: 600; }
+.ferramenta-descricao { font-size: 14px; color: var(--c-677085); }
+.ferramenta-comando {
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: #C4554D;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.ferramenta-copiar { min-height: 40px; font-weight: 500; }

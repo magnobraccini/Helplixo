@@ -74,11 +74,11 @@ Pendências do servidor (pequenas): adicionar software à máquina; movimentaç�
    - Decidido (27/11/2026): o formulário de marcação não terá a caixa "Urgente" (a maquete não tem; o servidor aceita, mas fica sem uso pela tela).
 9. ✅ **Busca única** (27/11/2026): Ctrl K (ou "Buscar" na lateral) abre a janela da maquete com Chamados, Máquinas, Processos, Contatos internos e externos (até 5 por grupo; 3 sem texto). Chamados dos últimos 90 dias filtrados na tela; o resto vem do servidor (`/api/inventario`, `/api/processos`, `/api/contatos/...`) a partir de 2 letras, esperando parar de digitar. Escolher um item abre o chamado, a máquina, o processo ou os Contatos já filtrados. 98 testes passando; conferido com o servidor no ar.
 10. ✅ **PDF e Excel dos chamados** (27/11/2026): caixas para marcar chamados (e "todos da lista"), "Gerar PDF dos selecionados" e "Gerar PDF" na ficha. A prévia mostra a ficha de cada chamado (com o equipamento vindo do Inventário); "Baixar PDF" abre a impressão do navegador, onde se escolhe "Salvar como PDF" (sem biblioteca nova). Na impressão só as folhas saem, uma por página. "Lista em Excel" baixa um `.csv` com `;` e acentos certos, que o Excel abre direto. 103 testes passando.
+11. ✅ **Ferramentas** (27/11/2026): aviso de que o navegador só copia o comando e a lista com nome, descrição, comando e "Copiar" (avisa se o navegador recusar a cópia). As 3 ferramentas são **exemplos** da maquete; as reais entram editando `telas/src/ferramentas/lista.ts` (o arquivo explica como). 106 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 
 - Servidor: registrar chamado; assumir e trocar técnico; movimentação junto do fechamento; lista de todas as movimentações (aba "Movimentações" do Inventário); adicionar software à máquina; criar/editar processos e pastas com anexos (e entregar as imagens dos processos); processos parecidos; login com permissões; banco de dados.
-- Telas: Ferramentas (fora do plano desta etapa).
 
 ## Regras que continuam valendo
 
