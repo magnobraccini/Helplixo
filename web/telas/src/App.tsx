@@ -28,7 +28,8 @@ import { Lateral } from './leiaute/Lateral'
 import { Topo } from './leiaute/Topo'
 import { useAvisoRapido } from './leiaute/useAvisoRapido'
 import './leiaute/leiaute.css'
-import { definicaoDe, perfilDoEndereco, PESSOA_DO_PERFIL, TECNICOS_PROVISORIOS, type Secao } from './secoes'
+import { definicaoDe, PERFIL_PROVISORIO, PESSOA_DO_PERFIL, TECNICOS_PROVISORIOS, type Secao } from './secoes'
+import { listarTecnicos, type Usuario } from './api/sessao'
 import { useTema } from './tema/useTema'
 import { lerRecentes, registrarRecente, type Recente } from './util/recentes'
 import { useAgora } from './util/useAgora'
@@ -39,7 +40,13 @@ type Dialogo = 'nenhum' | 'configuracoes' | 'senha' | 'busca'
 type EstadoChamados = { aberto: string | null; aba: AbaChamado }
 type EstadoInventario = { aberta: string | null; aba: AbaMaquina }
 
-function App() {
+type Props = {
+  /** Quem entrou (login). Sem login (nos testes de tela), vale o perfil provisório: Triagem, Lúcia. */
+  usuario?: Usuario
+  aoSair?: () => void
+}
+
+function App({ usuario, aoSair }: Props = {}) {
   const [secao, setSecao] = useState<Secao>('inicio')
   const [dialogo, setDialogo] = useState<Dialogo>('nenhum')
   const [servidorFora, setServidorFora] = useState(false)
@@ -58,8 +65,20 @@ function App() {
   const def = definicaoDe(secao)
   const [lembretes, setLembretes] = useState<Lembrete[]>([])
   const [recargaLembretes, setRecargaLembretes] = useState(0)
-  const [perfil] = useState(() => perfilDoEndereco())
-  const eu = PESSOA_DO_PERFIL[perfil] ?? perfil
+  const perfil = usuario?.cargo ?? PERFIL_PROVISORIO
+  const eu = usuario?.nome ?? PESSOA_DO_PERFIL[perfil] ?? perfil
+  // Os técnicos vêm do cadastro de usuários do servidor; até chegarem, a lista provisória.
+  const [tecnicos, setTecnicos] = useState<string[]>(TECNICOS_PROVISORIOS)
+  useEffect(() => {
+    if (!usuario) return
+    let ativo = true
+    listarTecnicos()
+      .then((l) => ativo && l.length > 0 && setTecnicos(l))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [usuario])
   const quem = { usuario: eu, cargo: perfil }
 
   // Lembretes do calendário: aparecem só no sino. Confere a cada minuto e depois de cada mudança.
@@ -206,7 +225,7 @@ function App() {
               filtro={filtroChamados}
               aoMudarFiltro={setFiltroChamados}
               avisar={avisar}
-              tecnicos={TECNICOS_PROVISORIOS}
+              tecnicos={tecnicos}
               agora={agora}
               quem={quem}
             />
@@ -240,7 +259,7 @@ function App() {
               editando={edicao.ligado}
               autoria={{ chave: edicao.chave, usuario: eu }}
               avisar={avisar}
-              tecnicos={TECNICOS_PROVISORIOS}
+              tecnicos={tecnicos}
               agora={agora}
             />
           </section>
@@ -294,6 +313,8 @@ function App() {
           editando={edicao.ligado}
           aoAlternarEdicao={alternarEdicao}
           aoFechar={fecharDialogo}
+          quem={`${eu} · ${perfil}`}
+          aoSair={aoSair}
         />
       )}
       {dialogo === 'busca' && <BuscaGlobal agora={agora} aoAbrir={abrirDaBusca} aoFechar={fecharDialogo} />}

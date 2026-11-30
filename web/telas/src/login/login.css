@@ -1,0 +1,9 @@
+/* Tela de entrada: a mesma linguagem dos diálogos (cartão claro sobre o fundo creme). */
+.entrada-fundo { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: var(--fundo); }
+.entrada {
+  width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; padding: 24px; box-sizing: border-box;
+  border-radius: 10px; background: var(--c-ffffff); color: var(--c-1e2430); box-shadow: 0 16px 48px rgba(15, 15, 15, 0.12);
+}
+.entrada-titulo { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.entrada-texto { margin: 0; font-size: 14px; color: var(--c-4a5263); }
+.entrada-aviso { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--c-eef1f5); font-size: 13px; color: var(--c-3f4757); }

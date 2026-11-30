@@ -1,0 +1,6 @@
+[
+  { "login": "lucia", "nome": "Lúcia", "cargo": "Triagem" },
+  { "login": "magno", "nome": "Magno", "cargo": "Técnico" },
+  { "login": "diego", "nome": "Diego", "cargo": "Técnico" },
+  { "login": "rafael", "nome": "Rafael", "cargo": "Chefe de TI" }
+]

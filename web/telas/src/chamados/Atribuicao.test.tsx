@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Chamado } from '../api/chamados'
-import { perfilDoEndereco } from '../secoes'
 import { SAUDE_OK, servidorFalso } from '../teste/servidorFalso'
 import { FILTRO_INICIAL } from './estado'
 import { TelaChamados } from './TelaChamados'
@@ -101,15 +100,6 @@ describe('assumir chamado', () => {
     const avisar = tela('Chefe de TI', '177457')
     await userEvent.click(await screen.findByRole('button', { name: 'Assumir chamado' }))
     expect(avisar).toHaveBeenCalledWith('Só dá para assumir um chamado Aberto.')
-  })
-})
-
-describe('perfil pelo endereço (até existir o login)', () => {
-  it('aceita os 3 perfis e cai na Triagem no resto', () => {
-    expect(perfilDoEndereco('?perfil=T%C3%A9cnico')).toBe('Técnico')
-    expect(perfilDoEndereco('?perfil=Chefe%20de%20TI')).toBe('Chefe de TI')
-    expect(perfilDoEndereco('?perfil=Prefeito')).toBe('Triagem')
-    expect(perfilDoEndereco('')).toBe('Triagem')
   })
 })
 

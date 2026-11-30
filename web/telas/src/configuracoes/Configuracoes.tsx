@@ -17,9 +17,12 @@ type Props = {
   /** Ligar pede a senha (abre outro diálogo); desligar sai na hora. */
   aoAlternarEdicao: () => void
   aoFechar: () => void
+  /** Quem entrou ("Lúcia · Triagem") e o botão de sair. */
+  quem?: string
+  aoSair?: () => void
 }
 
-export function Configuracoes({ tema, aoEscolherTema, editando, aoAlternarEdicao, aoFechar }: Props) {
+export function Configuracoes({ tema, aoEscolherTema, editando, aoAlternarEdicao, aoFechar, quem, aoSair }: Props) {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar()
     document.addEventListener('keydown', aoTeclar)
@@ -73,6 +76,18 @@ export function Configuracoes({ tema, aoEscolherTema, editando, aoAlternarEdicao
             </button>
           </div>
         </section>
+
+        {aoSair && (
+          <section className="config-secao">
+            <h3>Sessão</h3>
+            <div className="edicao-linha">
+              <span className="config-ajuda">Você entrou como {quem}.</span>
+              <button type="button" className="botao" onClick={aoSair}>
+                Sair
+              </button>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   )
