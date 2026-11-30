@@ -92,7 +92,8 @@ Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, i
 
 ## O que falta (precisa de decisão ou do servidor)
 
-- Servidor: banco de dados (Supabase); tela para trocar a própria senha (o servidor já aceita). Depois dos testes: publicar (Vercel ou outro serviço).
+- Servidor: banco de dados (Supabase); tela para trocar a própria senha (o servidor já aceita).
+- Banco (30/11/2026): esquema pronto em `servidor/src/main/resources/db/migracao/V1__esquema_inicial.sql` (todas as tabelas, RLS ligado sem políticas: só o servidor acessa). **Falta criar o projeto "helplixo" no Supabase** (a criação foi barrada pela proteção do Claude Code por ser ação externa com possível custo: precisa da sua autorização), aplicar a migração e trocar os repositórios da memória pelo banco. Esta máquina não tem Docker, por isso não dá para rodar o Supabase local. Depois dos testes: publicar (Vercel ou outro serviço).
 
 ## Regras que continuam valendo
 
