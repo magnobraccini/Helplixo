@@ -18,6 +18,7 @@ type Props = {
   aoAbrir: (numero: string, aba: AbaChamado) => void
   aoVoltar: () => void
   aoAbrirMaquina: (nSemin: string) => void
+  aoAbrirProcesso?: (id: string) => void
   /** Chamado aberto na ficha (para o "Continue de onde parou"). */
   aoVisitarChamado: (c: Chamado) => void
   /** O filtro fica no App: os cards do Início abrem a lista já filtrada. */
@@ -167,6 +168,7 @@ export function TelaChamados(p: Props) {
           aoGerarPdf={() => setPdf([chamado])}
           aoAssumir={podeAtribuir ? () => void assumir(chamado.numero) : undefined}
           podeMovimentar={podeAtribuir}
+          aoAbrirProcesso={p.aoAbrirProcesso}
           formulario={formulario}
           aoMudarFormulario={(d) => setFormularios((f) => ({ ...f, [chamado.numero]: d }))}
           aoSalvar={salvo}

@@ -4,6 +4,7 @@ import { duracao, fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { FormResultado } from './FormResultado'
 import { HistoricoMaquina } from './HistoricoMaquina'
+import { ProcessosParecidos } from './ProcessosParecidos'
 import { CORES_STATUS, coresUrgencia } from './regras'
 
 export type AbaChamado = 'dados' | 'resultado' | 'historico'
@@ -23,6 +24,8 @@ type Props = {
   /** Presente quando quem usa pode assumir (Técnico e Chefe de TI). */
   aoAssumir?: () => void
   podeMovimentar?: boolean
+  /** Abre um processo sugerido em "Processos parecidos". */
+  aoAbrirProcesso?: (id: string) => void
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
@@ -153,6 +156,8 @@ export function FichaChamado(p: Props) {
 
         {p.aba === 'historico' && <HistoricoMaquina key={c.numero} numero={c.numero} nSemin={c.nSemin || null} aoAbrirChamado={p.aoAbrirChamado} />}
       </div>
+
+      {p.aba !== 'historico' && p.aoAbrirProcesso && <ProcessosParecidos texto={`${c.problema} ${c.descricao}`} aoAbrirProcesso={p.aoAbrirProcesso} />}
     </>
   )
 }

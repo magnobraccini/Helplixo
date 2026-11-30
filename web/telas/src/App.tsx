@@ -194,6 +194,7 @@ function App() {
               aoAbrir={(numero, aba) => setChamados({ aberto: numero, aba })}
               aoVoltar={() => setChamados({ aberto: null, aba: 'dados' })}
               aoAbrirMaquina={abrirMaquina}
+              aoAbrirProcesso={abrirProcesso}
               aoVisitarChamado={visitarChamado}
               filtro={filtroChamados}
               aoMudarFiltro={setFiltroChamados}

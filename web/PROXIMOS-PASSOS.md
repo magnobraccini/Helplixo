@@ -43,8 +43,9 @@ A seguir:
 13. ✅ **Assumir e trocar técnico** (27/11/2026): `POST /api/chamados/{n}/assumir` (só chamado Aberto; quem assume vira o técnico e o chamado passa a Em andamento) e `PUT /api/chamados/{n}/tecnico` (`{"tecnico": "Diego"}`, vazio = sem técnico; não vale para fechados). Só Técnico e Chefe de TI. As duas ações entram no andamento com quem fez e quando ("Assumiu o chamado.", "Técnico: Diego → Magno."). 84 testes passando.
 14. ✅ **Movimentação no fechamento e lista de movimentações** (27/11/2026): o formulário de Resultado (`POST /api/chamados/{n}/resultado`) aceita `"movimentacao": {"nSemin", "destino", "motivo"}` (data, hora e técnico são os do formulário; a movimentação fica ligada ao chamado). Tudo é conferido antes de gravar: com um erro, nem o chamado nem a máquina mudam. `GET /api/inventario/movimentacoes?de=&ate=&q=` lista todas (sem datas: 30 dias; busca sem acento). 5 movimentações de exemplo em `dados-teste/movimentacoes.json` (sem chamado ligado quando o da maquete não existe nos dados). 88 testes passando.
 15. ✅ **Adicionar software** (27/11/2026): `POST /api/inventario/{nSemin}/softwares` com a chave de edição: `{"categoria": "comercial" | "pmsl", "nome", "licenca", "tipo", "linguagem"}`. Nome obrigatório e sem repetir na máquina (sem ligar para maiúsculas); tipo de licença OEM, Volume, Assinatura ou Gratuito; licença e linguagem vazias viram "—". Entra no histórico da máquina com quem fez. 91 testes passando.
+16. ✅ **Processos parecidos** (30/11/2026): `GET /api/processos/parecidos?texto=` (a tela manda problema e descrição do chamado). Regra de negócio: pelo menos 2 palavras em comum com o título e as pastas do processo. Compara sem acento, ignora palavras curtas e muito comuns ("para", "solicito"…) e casa palavras pelas 5 primeiras letras ("impressora" e "impressão"). Devolve até 3, com as palavras em comum escritas como no chamado. O "mapa por categoria" da maquete (lista fixa de demonstração) ficou de fora. 94 testes passando.
 
-Pendências do servidor (pequenas): adicionar software à máquina; movimentação junto do fechamento do chamado; registrar chamado novo; criar e editar processos com anexos; processos parecidos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste.
+Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste.
 
 ## Passo a passo das telas (depois do Node)
 
@@ -83,10 +84,11 @@ Pendências do servidor (pequenas): adicionar software à máquina; movimentaç�
 13. ✅ **Assumir e trocar técnico** (27/11/2026): Técnico e Chefe de TI veem o técnico como lista na própria linha (menos nos fechados) e "Assumir chamado" na ficha dos abertos; a Triagem só lê. Até existir o login, o perfil pode ser trocado pelo endereço para testar: `http://localhost:5173/?perfil=Técnico` ou `?perfil=Chefe%20de%20TI` (sem o parâmetro, Triagem). 117 testes passando.
 14. ✅ **Movimentação no fechamento e aba Movimentações** (27/11/2026): Técnico e Chefe de TI veem "Houve movimentação de equipamento" no Resultado (a máquina do chamado já vem sugerida; destino e motivo obrigatórios). O Inventário ganhou as abas "Máquinas | Movimentações": período, busca no servidor e a tabela da maquete, com o Nº Semin abrindo o histórico da máquina e o número abrindo o chamado. 121 testes passando.
 15. ✅ **Adicionar software** (27/11/2026): no modo edição, a aba "Softwares instalados" ganhou o formulário da maquete (categoria comercial ou PMSL; licença e tipo, ou linguagem). Depois de adicionar, limpa o nome e mantém a categoria. 123 testes passando.
+16. ✅ **Processos parecidos** (30/11/2026): quadro na ficha do chamado (fora da aba Histórico), com caminho e palavras em comum; clicar abre o processo. 125 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 
-- Servidor: criar/editar processos e pastas com anexos (e entregar as imagens dos processos); processos parecidos; login com permissões; banco de dados.
+- Servidor: criar/editar processos e pastas com anexos (e entregar as imagens dos processos); login com permissões; banco de dados.
 
 ## Regras que continuam valendo
 

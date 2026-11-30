@@ -34,3 +34,9 @@ export type ItemBusca = { id: string; titulo: string; caminho: string }
 export const arvoreProcessos = () => pedir<Arvore>('/api/processos/arvore')
 export const buscarProcesso = (id: string) => pedir<DetalheProcesso>(`/api/processos/${encodeURIComponent(id)}`)
 export const procurarProcessos = (q: string) => pedir<ItemBusca[]>(`/api/processos?${new URLSearchParams({ q })}`)
+
+/** Um processo parecido com o chamado, com as palavras em comum. */
+export type Parecido = { id: string; titulo: string; caminho: string; palavras: string[] }
+
+/** Até 3 processos com pelo menos 2 palavras em comum com o texto (problema e descrição do chamado). */
+export const processosParecidos = (texto: string) => pedir<Parecido[]>(`/api/processos/parecidos?${new URLSearchParams({ texto })}`)
