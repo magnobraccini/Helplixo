@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import type { DetalheProcesso } from '../api/processos'
+import { useEffect, useRef, useState } from 'react'
+import { listarAnexos, urlDaImagem, urlDoAnexo, type Anexo, type DetalheProcesso } from '../api/processos'
 import { fmtData, instante } from '../util/datas'
 import { blocosDoProcesso, contagem, type BlocoTela } from './conteudo'
 
@@ -7,10 +7,12 @@ type Props = {
   detalhe: DetalheProcesso
   aoFechar: () => void
   avisar: (mensagem: string) => void
+  /** Presente no modo edição: abre o editor. */
+  aoEditar?: () => void
 }
 
 /** O processo aberto ao lado da árvore, com rolagem própria e o índice "Neste processo". */
-export function LeituraProcesso({ detalhe, aoFechar, avisar }: Props) {
+export function LeituraProcesso({ detalhe, aoFechar, avisar, aoEditar }: Props) {
   const p = detalhe.processo
   const blocos = blocosDoProcesso(p)
   const titulos = blocos.filter((b): b is Extract<BlocoTela, { tipo: 'titulo' }> => b.tipo === 'titulo')
@@ -52,6 +54,11 @@ export function LeituraProcesso({ detalhe, aoFechar, avisar }: Props) {
           <h2>{p.titulo}</h2>
           <span className="nota-campo">{contagem(blocos)}</span>
         </span>
+        {aoEditar && (
+          <button type="button" className="botao-edicao" onClick={aoEditar}>
+            Editar
+          </button>
+        )}
         <button type="button" className="dialogo-fechar" aria-label="Fechar processo" onClick={aoFechar}>
           ×
         </button>
@@ -97,6 +104,7 @@ export function LeituraProcesso({ detalhe, aoFechar, avisar }: Props) {
             <Bloco key={i} bloco={b} aoCopiar={copiar} />
           ))}
           {blocos.length === 0 && <p className="nota-campo">Este processo ainda não tem conteúdo.</p>}
+          <AnexosDoProcesso id={p.id} />
         </article>
       </div>
     </section>
@@ -136,15 +144,7 @@ function Bloco({ bloco: b, aoCopiar }: { bloco: BlocoTela; aoCopiar: (caminho: s
         </div>
       )
     case 'imagem':
-      // As imagens ficam na pasta do processo no servidor; a web ainda não as entrega (pendência dos anexos).
-      return (
-        <figure className="processo-figura">
-          <div role="img" aria-label={b.legenda} className="processo-imagem" title={b.arquivo}>
-            Imagem do processo
-          </div>
-          <figcaption>{b.legenda}</figcaption>
-        </figure>
-      )
+      return <ImagemDoProcesso arquivo={b.arquivo} legenda={b.legenda} />
     case 'link':
       return (
         <a className="processo-link" href={b.url} target="_blank" rel="noreferrer noopener">
@@ -182,4 +182,53 @@ function Bloco({ bloco: b, aoCopiar }: { bloco: BlocoTela; aoCopiar: (caminho: s
         </div>
       )
   }
+}
+
+/** A imagem de um bloco. Se o servidor não tiver o arquivo, mostra o espaço reservado com a legenda. */
+function ImagemDoProcesso({ arquivo, legenda }: { arquivo: string; legenda: string }) {
+  const [falhou, setFalhou] = useState(false)
+  return (
+    <figure className="processo-figura">
+      {arquivo && !falhou ? (
+        <img className="processo-imagem-real" src={urlDaImagem(arquivo)} alt={legenda} onError={() => setFalhou(true)} />
+      ) : (
+        <div role="img" aria-label={legenda} className="processo-imagem" title={arquivo}>
+          Imagem do processo
+        </div>
+      )}
+      <figcaption>{legenda}</figcaption>
+    </figure>
+  )
+}
+
+/** Os anexos enviados pela web, para baixar. Some quando não há nenhum. */
+function AnexosDoProcesso({ id }: { id: string }) {
+  const [anexos, setAnexos] = useState<Anexo[]>([])
+  useEffect(() => {
+    let ativo = true
+    listarAnexos(id)
+      .then((l) => ativo && setAnexos(l))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [id])
+  if (anexos.length === 0) return null
+  return (
+    <section className="processo-anexos" aria-label="Anexos">
+      <h3>Anexos</h3>
+      <ul className="lista-anexos">
+        {anexos.map((a) => (
+          <li key={a.id}>
+            <a href={urlDoAnexo(a)} target="_blank" rel="noreferrer">
+              {a.nome}
+            </a>{' '}
+            <span className="nota-campo">
+              {(a.tamanho / 1024 / 1024).toFixed(1).replace('.', ',')} MB · enviado por {a.quem}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }

@@ -26,6 +26,8 @@ type Props = {
   podeMovimentar?: boolean
   /** Abre um processo sugerido em "Processos parecidos". */
   aoAbrirProcesso?: (id: string) => void
+  /** Técnico e Chefe de TI: transforma o atendimento num rascunho de processo. */
+  aoVirarProcesso?: () => void
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
@@ -51,6 +53,11 @@ export function FichaChamado(p: Props) {
         {p.aoAssumir && c.status === 'Aberto' && (
           <button type="button" className="botao botao-assumir" onClick={p.aoAssumir}>
             Assumir chamado
+          </button>
+        )}
+        {p.aoVirarProcesso && (
+          <button type="button" className="botao" onClick={p.aoVirarProcesso}>
+            Virar processo
           </button>
         )}
         <button type="button" className="botao" onClick={p.aoGerarPdf}>

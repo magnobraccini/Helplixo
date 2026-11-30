@@ -10,6 +10,8 @@ import type { AbaMaquina } from './inventario/FichaMaquina'
 import { TelaInventario } from './inventario/TelaInventario'
 import type { DetalheProcesso } from './api/processos'
 import { TelaProcessos } from './processos/TelaProcessos'
+import type { Rascunho } from './processos/EditorProcesso'
+import { rascunhoDoChamado } from './processos/rascunho'
 import { TelaContatos, type Visao as VisaoContatos } from './contatos/TelaContatos'
 import { BuscaGlobal } from './busca/BuscaGlobal'
 import type { Destino } from './busca/grupos'
@@ -45,6 +47,7 @@ function App() {
   const [filtroChamados, setFiltroChamados] = useState<Filtro>(FILTRO_INICIAL)
   const [inventario, setInventario] = useState<EstadoInventario>({ aberta: null, aba: 'ident' })
   const [processoAberto, setProcessoAberto] = useState<string | null>(null)
+  const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [recentes, setRecentes] = useState<Recente[]>(lerRecentes)
   // A busca única pode abrir os Contatos já filtrados; a contagem troca a `key` e recomeça a tela.
   const [contatosInicio, setContatosInicio] = useState<{ visao: VisaoContatos; q: string; vez: number }>({ visao: 'internos', q: '', vez: 0 })
@@ -195,6 +198,10 @@ function App() {
               aoVoltar={() => setChamados({ aberto: null, aba: 'dados' })}
               aoAbrirMaquina={abrirMaquina}
               aoAbrirProcesso={abrirProcesso}
+              aoVirarProcesso={(c) => {
+                setRascunho(rascunhoDoChamado(c))
+                setSecao('processos')
+              }}
               aoVisitarChamado={visitarChamado}
               filtro={filtroChamados}
               aoMudarFiltro={setFiltroChamados}
@@ -246,6 +253,11 @@ function App() {
               aoFechar={() => setProcessoAberto(null)}
               aoVisitar={visitarProcesso}
               avisar={avisar}
+              editando={edicao.ligado}
+              chave={edicao.chave}
+              usuario={eu}
+              rascunho={rascunho}
+              aoUsarRascunho={() => setRascunho(null)}
             />
           </section>
 

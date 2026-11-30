@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,20 +23,21 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ProcessoRepositorio {
 
-    private final List<Pasta> pastas;
-    private final List<Processo> processos;
+    // Na memória: o que for criado ou editado pela web some ao desligar o servidor (decisão de 30/11/2026,
+    // até concluir os testes). Os arquivos do Helplixo atual nunca são alterados.
+    private final List<Pasta> pastas = new CopyOnWriteArrayList<>();
+    private final List<Processo> processos = new CopyOnWriteArrayList<>();
+    private final PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+    private final String base;
 
     public ProcessoRepositorio(ObjectMapper json, @Value("${helplixo.dados.processos}") String raiz) {
-        String base = raiz.endsWith("/") ? raiz.substring(0, raiz.length() - 1) : raiz;
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        this.base = raiz.endsWith("/") ? raiz.substring(0, raiz.length() - 1) : raiz;
         try {
             Resource arquivoPastas = resolver.getResource(base + "/folders.json");
-            this.pastas = arquivoPastas.exists() ? ler(json, arquivoPastas, new TypeReference<List<Pasta>>() {}) : List.of();
-            List<Processo> lidos = new ArrayList<>();
+            if (arquivoPastas.exists()) pastas.addAll(ler(json, arquivoPastas, new TypeReference<List<Pasta>>() {}));
             for (Resource r : resolver.getResources(base + "/processes/*.json")) {
-                lidos.add(ler(json, r, new TypeReference<Processo>() {}));
+                processos.add(ler(json, r, new TypeReference<Processo>() {}));
             }
-            this.processos = List.copyOf(lidos);
         } catch (IOException e) {
             throw new UncheckedIOException("Não consegui ler os processos em " + base, e);
         }
@@ -59,6 +61,29 @@ public class ProcessoRepositorio {
 
     public Optional<Processo> porId(UUID id) {
         return processos().stream().filter(p -> p.id().equals(id)).findFirst();
+    }
+
+    /** Guarda o processo: troca o que tem o mesmo id, ou acrescenta se for novo. */
+    public synchronized void salvar(Processo processo) {
+        boolean existia = processos.stream().anyMatch(x -> x.id().equals(processo.id()));
+        if (existia) processos.replaceAll(x -> x.id().equals(processo.id()) ? processo : x);
+        else processos.add(processo);
+    }
+
+    public void adicionar(Pasta pasta) {
+        pastas.add(pasta);
+    }
+
+    /**
+     * Um arquivo da pasta de dados (as imagens dos processos, ex.: "anexos/tela.png").
+     * Só caminhos relativos e sem "..": nada fora da pasta de dados pode ser lido.
+     */
+    public Optional<Resource> arquivo(String caminho) {
+        if (caminho == null || caminho.isBlank()) return Optional.empty();
+        String c = caminho.replace('\\', '/');
+        if (c.startsWith("/") || c.contains("..") || c.contains(":")) return Optional.empty();
+        Resource r = resolver.getResource(base + "/" + c);
+        return r.exists() && r.isReadable() ? Optional.of(r) : Optional.empty();
     }
 
     public Optional<Pasta> pasta(UUID id) {

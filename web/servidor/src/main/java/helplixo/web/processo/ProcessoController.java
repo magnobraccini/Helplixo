@@ -1,6 +1,23 @@
 package helplixo.web.processo;
 
 import helplixo.web.RegraVioladaException;
+import helplixo.web.edicao.EdicaoController;
+import helplixo.web.edicao.EdicaoServico;
+import helplixo.web.inventario.InventarioController;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.multipart.MultipartFile;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -33,8 +50,87 @@ public class ProcessoController {
 
     private final ProcessoRepositorio repositorio;
 
-    public ProcessoController(ProcessoRepositorio repositorio) {
+    private final ProcessoEdicaoServico edicaoDeProcessos;
+    private final EdicaoServico edicao;
+
+    public ProcessoController(ProcessoRepositorio repositorio, ProcessoEdicaoServico edicaoDeProcessos, EdicaoServico edicao) {
         this.repositorio = repositorio;
+        this.edicaoDeProcessos = edicaoDeProcessos;
+        this.edicao = edicao;
+    }
+
+    // ---------- criar e editar (exigem o modo edição; ficam na memória) ----------
+
+    @PostMapping("/pastas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Pasta criarPasta(@RequestBody ProcessoEdicaoServico.PedidoPasta pedido,
+                            @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave) {
+        edicao.exigir(chave);
+        return edicaoDeProcessos.criarPasta(pedido);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public DetalheProcesso criar(@RequestBody ProcessoEdicaoServico.PedidoProcesso pedido,
+                                 @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave) {
+        edicao.exigir(chave);
+        Processo novo = edicaoDeProcessos.criar(pedido);
+        return new DetalheProcesso(novo, caminho(novo.pasta()));
+    }
+
+    @PutMapping("/{id}")
+    public DetalheProcesso editar(@PathVariable UUID id, @RequestBody ProcessoEdicaoServico.PedidoProcesso pedido,
+                                  @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave) {
+        edicao.exigir(chave);
+        Processo editado = edicaoDeProcessos.editar(existente(id), pedido);
+        return new DetalheProcesso(editado, caminho(editado.pasta()));
+    }
+
+    // ---------- anexos e imagens ----------
+
+    @GetMapping("/{id}/anexos")
+    public List<ProcessoEdicaoServico.Anexo> anexos(@PathVariable UUID id) {
+        return edicaoDeProcessos.anexosDe(existente(id).id());
+    }
+
+    /** Envia um arquivo (campo "arquivo"). Limites da tabela das regras de negócio. */
+    @PostMapping(value = "/{id}/anexos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProcessoEdicaoServico.Anexo anexar(@PathVariable UUID id, @RequestPart("arquivo") MultipartFile arquivo,
+                                               @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
+                                               @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario)
+            throws IOException {
+        edicao.exigir(chave);
+        String quem = usuario == null || usuario.isBlank() ? "não identificado" : usuario.trim();
+        return edicaoDeProcessos.anexar(existente(id).id(), arquivo.getOriginalFilename(), arquivo.getContentType(), arquivo.getBytes(), quem);
+    }
+
+    /** Baixa um anexo. Imagens abrem no navegador; o resto vem como download. */
+    @GetMapping("/{id}/anexos/{anexo}")
+    public ResponseEntity<byte[]> baixarAnexo(@PathVariable UUID id, @PathVariable UUID anexo) {
+        ProcessoEdicaoServico.Anexo a = edicaoDeProcessos.anexo(id, anexo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Anexo não encontrado."));
+        ContentDisposition modo = (a.categoria().equals("imagem") ? ContentDisposition.inline() : ContentDisposition.attachment())
+                .filename(a.nome(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok().header("Content-Disposition", modo.toString())
+                .contentType(MediaTypeFactory.getMediaType(a.nome()).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .body(edicaoDeProcessos.conteudo(a.id()));
+    }
+
+    /** As imagens dos processos do Helplixo atual (url "anexos/tela.png", relativa à pasta de dados). */
+    @GetMapping("/imagem")
+    public ResponseEntity<byte[]> imagem(@RequestParam String caminho) throws IOException {
+        String ext = caminho.contains(".") ? caminho.substring(caminho.lastIndexOf('.') + 1).toLowerCase() : "";
+        if (!ProcessoEdicaoServico.IMAGENS.contains(ext)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Imagem não encontrada.");
+        Resource r = repositorio.arquivo(caminho).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imagem não encontrada."));
+        try (var entrada = r.getInputStream()) {
+            return ResponseEntity.ok().contentType(MediaTypeFactory.getMediaType(caminho).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                    .body(entrada.readAllBytes());
+        }
+    }
+
+    private Processo existente(UUID id) {
+        return repositorio.porId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Processo não encontrado."));
     }
 
     public record ItemProcesso(UUID id, String titulo, LocalDateTime atualizadoEm) {}
