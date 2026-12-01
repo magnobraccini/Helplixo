@@ -1,5 +1,5 @@
 -- Helplixo Web: esquema inicial do banco (PostgreSQL / Supabase).
--- Espelha os "repositórios" que hoje guardam tudo na memória. Ainda NÃO aplicado: falta criar o projeto no Supabase.
+-- Espelha os "repositórios" da memória. Aplicado pelo Flyway quando o servidor sobe com o perfil "banco".
 -- Segurança: RLS ligado em todas as tabelas e nenhuma política criada. Assim, a API pública do Supabase (chave anon)
 -- não lê nem escreve nada; só o servidor Java, conectado direto ao banco, acessa os dados.
 
@@ -116,10 +116,11 @@ create table contato_interno (
 create table contato_externo (
   id      bigint generated always as identity primary key,
   categoria text not null, empresa text not null, servico text not null, contato text, telefone text, email text,
-  contrato text, vence date not null
+  contrato text, vence date
 );
 
 -- ---------- calendário ----------
+create sequence marcacao_numero;                     -- ids "ev-1", "ev-2"... continuam depois de reiniciar
 create table marcacao (
   id           text primary key,
   titulo       text not null,
@@ -138,25 +139,29 @@ create table marcacao (
 -- ---------- processos ----------
 create table pasta (
   id        uuid primary key,
-  pasta_pai uuid references pasta(id),
+  pasta_pai uuid references pasta(id) deferrable initially deferred,  -- adiável: a árvore pode chegar fora de ordem
   nome      text not null,
+  descricao text,
+  visivel   boolean,                                  -- null = visível
   ordem     int not null default 0,
   apagada   boolean not null default false
 );
 
 create table processo (
   id           uuid primary key,
-  pasta        uuid references pasta(id),
+  pasta        uuid references pasta(id) deferrable initially deferred,
   titulo       text not null,
-  descricao    text, responsavel text,
-  tags         text[] not null default '{}',
+  descricao    text, objetivo text, pre_requisitos text, responsavel text, categoria text, observacoes text,
+  links        jsonb not null default '[]',
+  tags         jsonb not null default '[]',
   conteudo     jsonb not null default '[]',           -- os blocos do Helplixo atual, como estão
   passos       jsonb not null default '[]',           -- formato antigo
   criado_em    timestamp, atualizado_em timestamp,
+  arquivado    boolean not null default false,
   apagado      boolean not null default false
 );
 
-create table anexo (                                 -- a ficha; o arquivo fica numa pasta (ou no Storage)
+create table anexo (                                 -- a ficha; o arquivo fica numa pasta local (helplixo.anexos.pasta)
   id            uuid primary key,
   processo      uuid not null references processo(id) on delete cascade,
   nome          text not null,

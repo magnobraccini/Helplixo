@@ -1,15 +1,10 @@
 package helplixo.web.calendario;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import helplixo.web.Cargos;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.contato.ContatoRepositorio;
 import helplixo.web.edicao.EdicaoServico;
 import helplixo.web.inventario.MaquinaRepositorio;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -20,10 +15,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -48,24 +39,19 @@ public class CalendarioServico {
             {"10-12", "Nossa Senhora Aparecida"}, {"11-02", "Finados"}, {"11-15", "Proclamação da República"},
             {"11-20", "Dia da Consciência Negra"}, {"12-25", "Natal"}};
 
-    private final List<Marcacao> marcacoes = new CopyOnWriteArrayList<>();
-    private final AtomicInteger sequencia = new AtomicInteger();
+    private final MarcacaoRepositorio marcacoes;
     private final ContatoRepositorio contatos;
     private final MaquinaRepositorio maquinas;
     private final EdicaoServico edicao;
     private final Clock relogio;
 
-    public CalendarioServico(ObjectMapper json, @Value("${helplixo.dados.marcacoes}") Resource arquivo, ContatoRepositorio contatos,
-                             MaquinaRepositorio maquinas, EdicaoServico edicao, Clock relogio) {
+    public CalendarioServico(MarcacaoRepositorio marcacoes, ContatoRepositorio contatos, MaquinaRepositorio maquinas, EdicaoServico edicao,
+                             Clock relogio) {
+        this.marcacoes = marcacoes;
         this.contatos = contatos;
         this.maquinas = maquinas;
         this.edicao = edicao;
         this.relogio = relogio;
-        try (InputStream entrada = arquivo.getInputStream()) {
-            marcacoes.addAll(json.readValue(entrada, new TypeReference<List<Marcacao>>() {}));
-        } catch (IOException e) {
-            throw new UncheckedIOException("Não consegui ler os dados de teste do calendário: " + arquivo, e);
-        }
     }
 
     /** Uma marcação num dia (as repetições viram uma ocorrência por dia). */
@@ -106,7 +92,7 @@ public class CalendarioServico {
 
     /** As marcações lançadas + as automáticas (feriados, contratos e garantias). */
     List<Marcacao> todas() {
-        List<Marcacao> todas = new ArrayList<>(marcacoes);
+        List<Marcacao> todas = new ArrayList<>(marcacoes.todas());
         for (String[] f : FERIADOS) {
             todas.add(new Marcacao("feriado-" + f[0], f[1], "Feriado", LocalDate.parse("2000-" + f[0]), null, null, null,
                     "anual", null, "", null, null, null, false, true));
@@ -151,12 +137,12 @@ public class CalendarioServico {
         if (!LEMBRETES.contains(lembrete)) erros.add("Lembrete inválido.");
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
 
-        Marcacao m = new Marcacao("ev-" + sequencia.incrementAndGet(), p.titulo().trim(), p.tipo(), p.inicio(),
+        Marcacao m = new Marcacao(marcacoes.novoId(), p.titulo().trim(), p.tipo(), p.inicio(),
                 p.fim() != null && !p.fim().equals(p.inicio()) ? p.fim() : null, p.horaInicio(), p.horaFim(),
                 repete, repete.isEmpty() ? null : p.repeteAte(), lembrete, p.descricao() == null ? "" : p.descricao().trim(),
                 usuario == null || usuario.isBlank() ? "não identificado" : usuario.trim(), Cargos.existe(cargo) ? cargo : null,
                 p.urgente(), false);
-        marcacoes.add(m);
+        marcacoes.adicionar(m);
         List<String> avisos = new ArrayList<>();
         LocalTime h = p.horaInicio();
         if (h != null && (h.isBefore(LocalTime.of(8, 0)) || !h.isBefore(LocalTime.of(14, 0)))) {
@@ -174,7 +160,7 @@ public class CalendarioServico {
         if (m.cargo() == null || !Cargos.podeSobre(cargo, m.cargo())) {
             throw new RegraVioladaException(List.of("Só o autor ou um cargo acima dele no mesmo setor pode remover esta marcação."));
         }
-        marcacoes.removeIf(x -> x.id().equals(id));
+        marcacoes.remover(id);
     }
 
     // ---------- lembretes ----------

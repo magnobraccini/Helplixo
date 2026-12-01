@@ -1,0 +1,144 @@
+package helplixo.web.banco;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import helplixo.web.chamado.Chamado;
+import helplixo.web.chamado.ChamadoRepositorio;
+import helplixo.web.chamado.StatusChamado;
+import helplixo.web.inventario.MaquinaRepositorio;
+import helplixo.web.login.SessaoServico;
+import helplixo.web.processo.AnexoRepositorio;
+import helplixo.web.processo.Processo;
+import helplixo.web.processo.ProcessoEdicaoServico.Anexo;
+import helplixo.web.processo.ProcessoRepositorio;
+import java.sql.DriverManager;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.ActiveProfiles;
+
+/**
+ * Integração com o PostgreSQL de teste (Docker, contêiner helplixo-banco), no banco SEPARADO helplixo_teste:
+ * o banco que você usa no localhost (helplixo) nunca é tocado aqui.
+ * Pulado quando o banco não está disponível (Docker desligado ou sem HELPLIXO_BANCO_SENHA), para o mvn test rodar em qualquer máquina.
+ */
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:postgresql://127.0.0.1:54322/helplixo_teste",
+        "spring.flyway.clean-disabled=false",
+        "helplixo.login.senha-inicial=senha-do-teste-unitario",
+        "helplixo.anexos.pasta=${java.io.tmpdir}/helplixo-anexos-teste"})
+@ActiveProfiles("banco")
+@EnabledIf("bancoDisponivel")
+class BancoIntegracaoTest {
+
+    private static final String URL = "jdbc:postgresql://127.0.0.1:54322/helplixo_teste";
+
+    static boolean bancoDisponivel() {
+        String senha = System.getenv("HELPLIXO_BANCO_SENHA");
+        if (senha == null || senha.isBlank()) return false;
+        try (var conexao = DriverManager.getConnection(URL, "helplixo", senha)) {
+            return conexao.isValid(2);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Cada execução começa do zero: apaga as tabelas de helplixo_teste e recria pelo Flyway (a carga inicial roda de novo). */
+    @TestConfiguration
+    static class ComecaDoZero {
+        @Bean
+        FlywayMigrationStrategy limparEMigrar() {
+            return flyway -> {
+                flyway.clean();
+                flyway.migrate();
+            };
+        }
+    }
+
+    @Autowired
+    ChamadoRepositorio chamados;
+    @Autowired
+    MaquinaRepositorio maquinas;
+    @Autowired
+    ProcessoRepositorio processos;
+    @Autowired
+    AnexoRepositorio anexos;
+    @Autowired
+    SessaoServico sessoes;
+    @Autowired
+    Transacao transacao;
+
+    @Test
+    void cargaInicialCopiaOsExemplos() {
+        assertThat(chamados.porNumero("177456")).isPresent();
+        assertThat(maquinas.porNSemin("ic21")).get().satisfies(m -> assertThat(m.softwares()).isNotEmpty());
+        assertThat(maquinas.movimentacoesDe("IC21")).isNotNull();
+        assertThat(processos.processos()).isNotEmpty();
+        assertThat(sessoes.tecnicos()).contains("Magno", "Diego", "Rafael");
+    }
+
+    @Test
+    void chamadoVoltaDoBancoIgualAoQueFoiGravado() {
+        LocalDateTime t = LocalDateTime.of(2026, 12, 1, 9, 0);
+        Chamado novo = chamados.adicionar(n -> new Chamado(n, "IC21", "Tributação - SEFAZ", "Fulana", "", "Impressora", "Não imprime.", "",
+                "Magno", "Sup. Técnico", StatusChamado.EM_ANDAMENTO, "Normal", "Solicitação", false, t,
+                List.of(new Chamado.Anotacao("Assumiu o chamado.", t.plusMinutes(5), "Magno"),
+                        new Chamado.Anotacao("Fechado antes por Diego: troca do toner.", t.minusDays(1), "Diego")),
+                null, "Lúcia (Triagem)"));
+        assertThat(Long.parseLong(novo.numero())).isGreaterThan(177457);
+        // igual campo a campo, e o andamento na ordem gravada (não na ordem das datas)
+        assertThat(chamados.porNumero(novo.numero())).contains(novo);
+        assertThat(chamados.proximoNumero()).isEqualTo(String.valueOf(Long.parseLong(novo.numero()) + 1));
+    }
+
+    @Test
+    void transacaoDesfazTudoQuandoAlgoFalhaNoMeio() {
+        LocalDateTime t = LocalDateTime.of(2026, 12, 1, 10, 0);
+        Chamado c = new Chamado("990001", "", "Protocolo - SEAD", "Beltrano", "", "Outro", "Teste.", "", "", "Redes",
+                StatusChamado.ABERTO, "Baixa", "Solicitação", false, t, List.of(), null, "");
+        assertThatThrownBy(() -> transacao.executar(() -> {
+            chamados.salvar(c);
+            throw new IllegalStateException("falha simulada depois de gravar");
+        })).hasMessageContaining("falha simulada");
+        assertThat(chamados.porNumero("990001")).isEmpty();
+    }
+
+    @Test
+    void processoComBlocosETagsVoltaInteiro() {
+        Processo p = new Processo(UUID.randomUUID(), null, "Trocar toner", "Passo a passo", null, null, "Magno", null, List.of("impressora", "toner"),
+                List.of(), List.of(new Processo.Bloco(UUID.randomUUID(), Processo.TipoBloco.WARNING, "Desligue antes.", null, true, false, false)),
+                null, List.of(), LocalDateTime.of(2026, 12, 1, 8, 0), LocalDateTime.of(2026, 12, 1, 8, 0), false, false);
+        processos.salvar(p);
+        assertThat(processos.porId(p.id())).contains(p);
+    }
+
+    @Test
+    void anexoGuardaFichaNoBancoEArquivoNaPasta() {
+        UUID processo = processos.processos().getFirst().id();
+        byte[] conteudo = "conteúdo de teste".getBytes();
+        Anexo a = new Anexo(UUID.randomUUID(), processo, "nota.txt", "documento", "text/plain", conteudo.length, "hash", "Magno",
+                LocalDateTime.of(2026, 12, 1, 8, 0));
+        anexos.guardar(a, conteudo);
+        assertThat(anexos.anexo(processo, a.id())).contains(a);
+        assertThat(anexos.conteudo(a.id())).isEqualTo(conteudo);
+    }
+
+    @Test
+    void senhaTrocadaESessaoFicamNoBanco() {
+        SessaoServico.Sessao s = sessoes.entrar("diego", "senha-do-teste-unitario");
+        assertThat(sessoes.sessao(s.chave())).isPresent();
+        sessoes.trocarSenha(s.usuario(), "senha-do-teste-unitario", "outra-senha-boa");
+        assertThat(sessoes.entrar("diego", "outra-senha-boa").usuario().nome()).isEqualTo("Diego");
+        assertThatThrownBy(() -> sessoes.entrar("diego", "senha-do-teste-unitario")).isInstanceOf(SessaoServico.LoginRecusado.class);
+        sessoes.sair(s.chave());
+        assertThat(sessoes.sessao(s.chave())).isEmpty();
+    }
+}

@@ -13,13 +13,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.stereotype.Service;
 
 /**
  * Criar pastas, criar e editar processos e anexar arquivos (regras de negócio, "Processos"). Tudo exige o modo edição
- * (conferido no controller). Fica na memória até concluir os testes: os arquivos do Helplixo atual nunca são alterados.
+ * (conferido no controller). Grava pelos repositórios (memória ou banco): os arquivos do Helplixo atual nunca são alterados.
  */
 @Service
 public class ProcessoEdicaoServico {
@@ -44,11 +42,11 @@ public class ProcessoEdicaoServico {
 
     private final ProcessoRepositorio repositorio;
     private final Clock relogio;
-    private final List<Anexo> anexos = new CopyOnWriteArrayList<>();
-    private final Map<UUID, byte[]> conteudos = new ConcurrentHashMap<>();
+    private final AnexoRepositorio anexos;
 
-    public ProcessoEdicaoServico(ProcessoRepositorio repositorio, Clock relogio) {
+    public ProcessoEdicaoServico(ProcessoRepositorio repositorio, AnexoRepositorio anexos, Clock relogio) {
         this.repositorio = repositorio;
+        this.anexos = anexos;
         this.relogio = relogio;
     }
 
@@ -131,15 +129,15 @@ public class ProcessoEdicaoServico {
     // ---------- anexos ----------
 
     public List<Anexo> anexosDe(UUID processo) {
-        return anexos.stream().filter(a -> a.processo().equals(processo)).toList();
+        return anexos.anexosDe(processo);
     }
 
     public Optional<Anexo> anexo(UUID processo, UUID id) {
-        return anexos.stream().filter(a -> a.processo().equals(processo) && a.id().equals(id)).findFirst();
+        return anexos.anexo(processo, id);
     }
 
     public byte[] conteudo(UUID anexo) {
-        return conteudos.get(anexo);
+        return anexos.conteudo(anexo);
     }
 
     public synchronized Anexo anexar(UUID processo, String nomeOriginal, String tipoConteudo, byte[] dados, String quem) {
@@ -165,8 +163,7 @@ public class ProcessoEdicaoServico {
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
         Anexo a = new Anexo(UUID.randomUUID(), processo, nome, categoria, tipoConteudo == null ? "application/octet-stream" : tipoConteudo,
                 tamanho, sha256(dados), quem, LocalDateTime.now(relogio));
-        anexos.add(a);
-        conteudos.put(a.id(), dados);
+        anexos.guardar(a, dados);
         return a;
     }
 

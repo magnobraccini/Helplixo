@@ -1,5 +1,6 @@
 package helplixo.web.chamado;
 
+import helplixo.web.banco.Transacao;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.inventario.InventarioServico;
 import java.time.Clock;
@@ -29,8 +30,10 @@ public class ChamadoServico {
     private final ChamadoRepositorio repositorio;
     private final InventarioServico inventario;
     private final Clock relogio;
+    private final Transacao transacao;
 
-    public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio) {
+    public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio, Transacao transacao) {
+        this.transacao = transacao;
         this.repositorio = repositorio;
         this.inventario = inventario;
         this.relogio = relogio;
@@ -114,10 +117,15 @@ public class ChamadoServico {
             Chamado.Fechamento fechamento = fechar ? atual.fechamento() : null;
             salvo = atual.com(novo, atual.andamentoMais(novas), fechamento, tecnicoOu(atual, tecnico));
         }
-        repositorio.salvar(salvo);
-        if (movimentacao != null) {
-            inventario.movimentar(pedido.movimentacao().nSemin().trim().toUpperCase(), movimentacao);
-        }
+        // o chamado e a movimentação da máquina entram juntos: se um falhar, o banco desfaz o outro
+        Chamado gravar = salvo;
+        InventarioServico.PedidoMovimentacao mover = movimentacao;
+        transacao.executar(() -> {
+            repositorio.salvar(gravar);
+            if (mover != null) {
+                inventario.movimentar(pedido.movimentacao().nSemin().trim().toUpperCase(), mover);
+            }
+        });
         return new Resultado(salvo, avisosDoHorario(quando));
     }
 
