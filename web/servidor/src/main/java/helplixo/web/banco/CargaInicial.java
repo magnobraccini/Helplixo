@@ -79,8 +79,9 @@ public class CargaInicial implements ApplicationRunner {
     void carregar() {
         if (vazia("usuario")) {
             // só login, nome e cargo: a senha nunca vem do arquivo (vale a senha inicial até a pessoa trocar)
-            ContaRepositorioMemoria.ler(json, usuarios).forEach(c -> sql.sql("insert into usuario (login, nome, cargo) values (:l, :n, :c)")
-                    .param("l", c.login().toLowerCase()).param("n", c.nome()).param("c", c.cargo()).update());
+            ContaRepositorioMemoria.ler(json, usuarios).forEach(c -> sql.sql("insert into usuario (login, nome, cargo, email, administrador) values (:l, :n, :c, :e, :a)")
+                    .param("l", c.login().toLowerCase()).param("n", c.nome()).param("c", c.cargo()).param("e", c.email())
+                    .param("a", c.administrador()).update());
             log.info("Carga inicial: usuários de teste.");
         }
         boolean semMaquinas = vazia("maquina");

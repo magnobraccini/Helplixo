@@ -2,6 +2,8 @@ package helplixo.web.login;
 
 import helplixo.web.login.SessaoServico.Sessao;
 import helplixo.web.login.SessaoServico.Usuario;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -18,29 +20,56 @@ import org.springframework.stereotype.Repository;
 @Profile("banco")
 public class ContaRepositorioBanco implements ContaRepositorio {
 
+    private static final String COLUNAS = "u.login, u.nome, u.cargo, u.administrador, u.trocar_senha, u.senha_hash, u.email, u.ativo";
+
     private final JdbcClient sql;
 
     public ContaRepositorioBanco(JdbcClient sql) {
         this.sql = sql;
     }
 
+    private static Usuario usuario(ResultSet r) throws SQLException {
+        return new Usuario(r.getString("login"), r.getString("nome"), r.getString("cargo"), r.getBoolean("administrador"), r.getBoolean("trocar_senha"));
+    }
+
+    private static Conta conta(ResultSet r, int i) throws SQLException {
+        return new Conta(usuario(r), r.getString("senha_hash"), r.getString("email"), r.getBoolean("ativo"));
+    }
+
     @Override
     public Optional<Conta> conta(String login) {
-        return sql.sql("select login, nome, cargo, senha_hash from usuario where login = :l and ativo").param("l", login)
-                .query((r, i) -> new Conta(new Usuario(r.getString("login"), r.getString("nome"), r.getString("cargo")), r.getString("senha_hash")))
-                .optional();
+        return sql.sql("select " + COLUNAS + " from usuario u where u.login = :l").param("l", login).query(ContaRepositorioBanco::conta).optional();
     }
 
     @Override
     public List<Conta> todas() {
-        return sql.sql("select login, nome, cargo, senha_hash from usuario where ativo order by login")
-                .query((r, i) -> new Conta(new Usuario(r.getString("login"), r.getString("nome"), r.getString("cargo")), r.getString("senha_hash")))
-                .list();
+        return sql.sql("select " + COLUNAS + " from usuario u order by u.login").query(ContaRepositorioBanco::conta).list();
     }
 
     @Override
-    public void trocarHash(String login, String hash) {
-        sql.sql("update usuario set senha_hash = :h where login = :l").param("h", hash).param("l", login).update();
+    public void criar(Conta c) {
+        Usuario u = c.usuario();
+        sql.sql("insert into usuario (login, nome, cargo, administrador, trocar_senha, senha_hash, email, ativo) "
+                        + "values (:l, :n, :c, :a, :t, :h, :e, :ativo)")
+                .param("l", u.login()).param("n", u.nome()).param("c", u.cargo()).param("a", u.administrador()).param("t", u.trocarSenha())
+                .param("h", c.hash()).param("e", c.email()).param("ativo", c.ativo())
+                .update();
+    }
+
+    @Override
+    public void atualizar(String login, String nome, String cargo, String email, boolean administrador) {
+        sql.sql("update usuario set nome = :n, cargo = :c, email = :e, administrador = :a where login = :l")
+                .param("n", nome).param("c", cargo).param("e", email).param("a", administrador).param("l", login).update();
+    }
+
+    @Override
+    public void definirSenha(String login, String hash, boolean trocar) {
+        sql.sql("update usuario set senha_hash = :h, trocar_senha = :t where login = :l").param("h", hash).param("t", trocar).param("l", login).update();
+    }
+
+    @Override
+    public void ativar(String login, boolean ativo) {
+        sql.sql("update usuario set ativo = :a where login = :l").param("a", ativo).param("l", login).update();
     }
 
     @Override
@@ -51,11 +80,10 @@ public class ContaRepositorioBanco implements ContaRepositorio {
 
     @Override
     public Optional<Sessao> sessao(String chave, Instant agora) {
-        Optional<Sessao> s = sql.sql("select s.chave, s.valida_ate, u.login, u.nome, u.cargo from sessao s join usuario u on u.login = s.login "
+        Optional<Sessao> s = sql.sql("select s.chave, s.valida_ate, " + COLUNAS + " from sessao s join usuario u on u.login = s.login "
                         + "where s.chave = :c and u.ativo")
                 .param("c", chave)
-                .query((r, i) -> new Sessao(r.getString("chave"), r.getTimestamp("valida_ate").toInstant(),
-                        new Usuario(r.getString("login"), r.getString("nome"), r.getString("cargo"))))
+                .query((r, i) -> new Sessao(r.getString("chave"), r.getTimestamp("valida_ate").toInstant(), usuario(r)))
                 .optional();
         if (s.isPresent() && !agora.isBefore(s.get().validaAte())) {
             removerSessao(chave); // venceu: esquece
@@ -67,5 +95,10 @@ public class ContaRepositorioBanco implements ContaRepositorio {
     @Override
     public void removerSessao(String chave) {
         sql.sql("delete from sessao where chave = :c").param("c", chave).update();
+    }
+
+    @Override
+    public void removerSessoesDe(String login) {
+        sql.sql("delete from sessao where login = :l").param("l", login).update();
     }
 }

@@ -7,6 +7,7 @@ import helplixo.web.chamado.Chamado;
 import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.StatusChamado;
 import helplixo.web.inventario.MaquinaRepositorio;
+import helplixo.web.login.AdministracaoServico;
 import helplixo.web.login.SessaoServico;
 import helplixo.web.processo.AnexoRepositorio;
 import helplixo.web.processo.Processo;
@@ -75,6 +76,8 @@ class BancoIntegracaoTest {
     SessaoServico sessoes;
     @Autowired
     Transacao transacao;
+    @Autowired
+    AdministracaoServico admin;
 
     @Test
     void cargaInicialCopiaOsExemplos() {
@@ -140,5 +143,20 @@ class BancoIntegracaoTest {
         assertThatThrownBy(() -> sessoes.entrar("diego", "senha-do-teste-unitario")).isInstanceOf(SessaoServico.LoginRecusado.class);
         sessoes.sair(s.chave());
         assertThat(sessoes.sessao(s.chave())).isEmpty();
+    }
+
+    @Test
+    void administracaoGravaNoBancoContaNovaEDesativacao() {
+        SessaoServico.Usuario rafael = sessoes.entrar("rafael", "senha-do-teste-unitario").usuario();
+        assertThat(rafael.administrador()).isTrue();
+        AdministracaoServico.ComSenha nova = admin.criar(new AdministracaoServico.PedidoConta("bia", "Bia", "Técnico", "bia@prefeitura.exemplo", false), rafael);
+        SessaoServico.Sessao bia = sessoes.entrar("bia", nova.senhaTemporaria());
+        assertThat(bia.usuario().trocarSenha()).isTrue();
+        admin.desativar("bia", rafael);
+        assertThat(sessoes.sessao(bia.chave())).isEmpty();
+        assertThat(admin.listar()).anySatisfy(l -> {
+            assertThat(l.login()).isEqualTo("bia");
+            assertThat(l.ativo()).isFalse();
+        });
     }
 }

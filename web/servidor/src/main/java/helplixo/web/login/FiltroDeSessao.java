@@ -32,6 +32,8 @@ public class FiltroDeSessao extends OncePerRequestFilter {
     public static final String COOKIE = "helplixo_sessao";
     private static final Set<String> LIVRES = Set.of("/api/saude", "/api/sessao/entrar");
 
+    private static final Set<String> COM_SENHA_TEMPORARIA = Set.of("/api/saude", "/api/sessao", "/api/sessao/senha", "/api/sessao/sair");
+
     private final SessaoServico sessoes;
     private final boolean obrigatorio;
 
@@ -58,6 +60,11 @@ public class FiltroDeSessao extends OncePerRequestFilter {
         }
         Optional<SessaoServico.Usuario> usuario = sessoes.sessao(chave).map(SessaoServico.Sessao::usuario);
         if (usuario.isPresent()) {
+            // senha temporária: até trocar, só dá para ver quem é, trocar a senha e sair
+            if (usuario.get().trocarSenha() && !COM_SENHA_TEMPORARIA.contains(pedido.getRequestURI())) {
+                recusar(resposta, HttpServletResponse.SC_FORBIDDEN, "Troque a senha temporária antes de continuar.");
+                return;
+            }
             pedido.setAttribute(ATRIBUTO, usuario.get());
             cadeia.doFilter(new ComQuem(pedido, usuario.get()), resposta);
             return;
@@ -66,10 +73,14 @@ public class FiltroDeSessao extends OncePerRequestFilter {
             cadeia.doFilter(pedido, resposta);
             return;
         }
-        resposta.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        recusar(resposta, HttpServletResponse.SC_UNAUTHORIZED, "Entre com seu usuário e senha.");
+    }
+
+    private static void recusar(HttpServletResponse resposta, int status, String mensagem) throws IOException {
+        resposta.setStatus(status);
         resposta.setContentType("application/json");
         resposta.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        resposta.getWriter().write("{\"erros\":[\"Entre com seu usuário e senha.\"]}");
+        resposta.getWriter().write("{\"erros\":[\"" + mensagem + "\"]}"); // mensagens fixas, sem aspas: JSON seguro
     }
 
     /** O mesmo pedido, mas com X-Usuario e X-Cargo vindos da sessão. */
