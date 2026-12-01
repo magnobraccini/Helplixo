@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ErroDaApi, usarSessao } from '../api/cliente'
 import { entrar, quemSou, sair, type Sessao, type Usuario } from '../api/sessao'
+import { TrocarSenha } from '../configuracoes/TrocarSenha'
 import './login.css'
 
 // Login com usuário e senha do próprio app. A chave da sessão fica só até fechar o navegador (sessionStorage);
@@ -17,9 +18,13 @@ function lerGuardada(): Sessao | null {
   }
 }
 
-type Props = { children: (usuario: Usuario, aoSair: () => void) => ReactNode }
+type Props = {
+  children: (usuario: Usuario, aoSair: () => void) => ReactNode
+  /** O nome no cartão de entrada ("Helplixo" ou "Helplixo Admin"). */
+  titulo?: string
+}
 
-export function Portaria({ children }: Props) {
+export function Portaria({ children, titulo = 'Helplixo' }: Props) {
   const [sessao, setSessao] = useState<Sessao | null>(lerGuardada)
   const [conferida, setConferida] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -50,6 +55,7 @@ export function Portaria({ children }: Props) {
   if (!sessao) {
     return (
       <TelaEntrada
+        titulo={titulo}
         aviso={aviso}
         aoEntrar={(s) => {
           window.sessionStorage.setItem(GUARDADA, JSON.stringify(s))
@@ -61,12 +67,37 @@ export function Portaria({ children }: Props) {
     )
   }
   if (!conferida) return <div className="entrada-fundo" aria-busy="true" />
-  return children(sessao.usuario, () => {
+  const aoSair = () => {
     void sair().finally(() => perder('Você saiu. Até logo!'))
-  })
+  }
+  // Senha temporária (dada pelo administrador): o servidor só aceita a troca de senha; a tela também só mostra isso.
+  if (sessao.usuario.trocarSenha) {
+    return (
+      <div className="entrada-fundo">
+        <section className="entrada" aria-label="Escolha a sua senha">
+          <h1 className="entrada-titulo">Escolha a sua senha</h1>
+          <p className="entrada-texto">
+            Olá, {sessao.usuario.nome}. Você entrou com uma senha temporária. Escolha a sua para continuar (pelo menos 8 letras).
+          </p>
+          <TrocarSenha
+            obrigatoria
+            aoTrocar={() => {
+              const nova = { ...sessao, usuario: { ...sessao.usuario, trocarSenha: false } }
+              window.sessionStorage.setItem(GUARDADA, JSON.stringify(nova))
+              setSessao(nova)
+            }}
+          />
+          <button type="button" className="botao" onClick={aoSair}>
+            Sair
+          </button>
+        </section>
+      </div>
+    )
+  }
+  return children(sessao.usuario, aoSair)
 }
 
-function TelaEntrada({ aviso, aoEntrar }: { aviso: string; aoEntrar: (s: Sessao) => void }) {
+function TelaEntrada({ titulo, aviso, aoEntrar }: { titulo: string; aviso: string; aoEntrar: (s: Sessao) => void }) {
   const [usuario, setUsuario] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -91,8 +122,8 @@ function TelaEntrada({ aviso, aoEntrar }: { aviso: string; aoEntrar: (s: Sessao)
 
   return (
     <div className="entrada-fundo">
-      <form className="entrada" onSubmit={enviar} aria-label="Entrar no Helplixo">
-        <h1 className="entrada-titulo">Helplixo</h1>
+      <form className="entrada" onSubmit={enviar} aria-label={`Entrar no ${titulo}`}>
+        <h1 className="entrada-titulo">{titulo}</h1>
         <p className="entrada-texto">Suporte da TI. Entre com seu usuário e senha.</p>
         {aviso && (
           <p role="status" className="entrada-aviso">

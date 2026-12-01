@@ -9,8 +9,15 @@ const MINIMO = 8
  * Trocar a própria senha (Configurações › Sessão). Pede a atual, a nova e a repetição.
  * As senhas só ficam no estado do formulário e são apagadas ao terminar: nunca vão para o armazenamento do navegador.
  */
-export function TrocarSenha() {
-  const [aberto, setAberto] = useState(false)
+type Props = {
+  /** Senha temporária: o formulário já vem aberto e sem Cancelar (a pessoa só usa o sistema depois de trocar). */
+  obrigatoria?: boolean
+  /** Chamado depois que o servidor aceitou a senha nova. */
+  aoTrocar?: () => void
+}
+
+export function TrocarSenha({ obrigatoria = false, aoTrocar }: Props = {}) {
+  const [aberto, setAberto] = useState(obrigatoria)
   const [atual, setAtual] = useState('')
   const [nova, setNova] = useState('')
   const [repetir, setRepetir] = useState('')
@@ -36,6 +43,7 @@ export function TrocarSenha() {
       limpar()
       setAberto(false)
       setFeito(true)
+      aoTrocar?.()
     } catch (falha) {
       setErro(
         falha instanceof ErroDaApi
@@ -83,7 +91,7 @@ export function TrocarSenha() {
 
   return (
     <form className="trocar-senha" aria-label="Trocar senha" onSubmit={confirmar}>
-      {campo('Senha atual', atual, setAtual, 'current-password', true)}
+      {campo(obrigatoria ? 'Senha temporária' : 'Senha atual', atual, setAtual, 'current-password', true)}
       {campo('Senha nova', nova, setNova, 'new-password')}
       {campo('Repita a senha nova', repetir, setRepetir, 'new-password')}
       {erro && (
@@ -92,16 +100,18 @@ export function TrocarSenha() {
         </span>
       )}
       <div className="botoes">
-        <button
-          type="button"
-          className="botao"
-          onClick={() => {
-            limpar()
-            setAberto(false)
-          }}
-        >
-          Cancelar
-        </button>
+        {!obrigatoria && (
+          <button
+            type="button"
+            className="botao"
+            onClick={() => {
+              limpar()
+              setAberto(false)
+            }}
+          >
+            Cancelar
+          </button>
+        )}
         <button type="submit" className="botao botao-principal" disabled={enviando}>
           {enviando ? 'Trocando…' : 'Trocar'}
         </button>

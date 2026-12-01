@@ -75,4 +75,25 @@ describe('portaria (login)', () => {
     expect(await screen.findByText('Você saiu. Até logo!')).toBeInTheDocument()
     expect(pedidos.some((p) => p.url === '/api/sessao/sair')).toBe(true)
   })
+
+  it('com senha temporária, só deixa trocar a senha; depois de trocar, entra no sistema', async () => {
+    const TEMP = { ...SESSAO, usuario: { ...SESSAO.usuario, trocarSenha: true } }
+    const { pedidos } = servidorFalso({ ...SAUDE_OK, 'POST /api/sessao/entrar': () => ({ corpo: TEMP }), 'POST /api/sessao/senha': () => ({ status: 204 }) })
+    abrir()
+    await userEvent.type(screen.getByLabelText('Usuário'), 'lucia')
+    await userEvent.type(screen.getByLabelText('Senha'), 'abcd-efgh-jkmn')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Escolha a sua senha' })).toBeInTheDocument()
+    expect(screen.queryByText(/Olá, Lúcia (Triagem)/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Senha temporária'), 'abcd-efgh-jkmn')
+    await userEvent.type(screen.getByLabelText('Senha nova'), 'senha-da-lucia')
+    await userEvent.type(screen.getByLabelText('Repita a senha nova'), 'senha-da-lucia')
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar' }))
+
+    expect(await screen.findByText('Olá, Lúcia (Triagem)')).toBeInTheDocument()
+    expect(pedidos.find((p) => p.url === '/api/sessao/senha')!.corpo).toEqual({ atual: 'abcd-efgh-jkmn', nova: 'senha-da-lucia' })
+    expect(JSON.parse(window.sessionStorage.getItem('helplixo-sessao')!).usuario.trocarSenha).toBe(false)
+  })
 })

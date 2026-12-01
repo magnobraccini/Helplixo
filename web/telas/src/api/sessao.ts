@@ -2,7 +2,8 @@ import { pedir } from './cliente'
 
 // Contrato de web/servidor/.../login/SessaoController.java
 
-export type Usuario = { login: string; nome: string; cargo: string }
+/** administrador: pode entrar no Helplixo Admin. trocarSenha: está com senha temporária e precisa trocar antes de usar o resto. */
+export type Usuario = { login: string; nome: string; cargo: string; administrador?: boolean; trocarSenha?: boolean }
 export type Sessao = { chave: string; validaAte: string; usuario: Usuario }
 
 export const entrar = (usuario: string, senha: string) =>
