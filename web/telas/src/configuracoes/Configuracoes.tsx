@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { PreferenciaTema } from '../tema/useTema'
+import { TrocarSenha } from './TrocarSenha'
 
 type OpcaoTema = { valor: PreferenciaTema; nome: string; icone: string; fundo: string; tinta: string }
 
@@ -86,6 +87,7 @@ export function Configuracoes({ tema, aoEscolherTema, editando, aoAlternarEdicao
                 Sair
               </button>
             </div>
+            <TrocarSenha />
           </section>
         )}
       </div>
