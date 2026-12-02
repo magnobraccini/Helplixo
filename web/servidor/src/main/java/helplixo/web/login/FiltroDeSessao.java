@@ -17,6 +17,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Porteiro da API. Com o login ligado (o normal):
@@ -42,13 +43,21 @@ public class FiltroDeSessao extends OncePerRequestFilter {
         this.obrigatorio = obrigatorio;
     }
 
+    /**
+     * O endereço como o Spring o entende: já decodificado e sem ";x=1". Comparar o endereço cru deixava
+     * "/%61pi/chamados" (= /api/chamados) passar sem login.
+     */
+    private static String caminho(HttpServletRequest pedido) {
+        return new UrlPathHelper().getPathWithinApplication(pedido);
+    }
+
     static String chaveDe(String autorizacao) {
         return autorizacao != null && autorizacao.startsWith("Bearer ") ? autorizacao.substring(7).trim() : null;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest pedido) {
-        return !pedido.getRequestURI().startsWith("/api/");
+        return !caminho(pedido).startsWith("/api/");
     }
 
     @Override
@@ -61,7 +70,7 @@ public class FiltroDeSessao extends OncePerRequestFilter {
         Optional<SessaoServico.Usuario> usuario = sessoes.sessao(chave).map(SessaoServico.Sessao::usuario);
         if (usuario.isPresent()) {
             // senha temporária: até trocar, só dá para ver quem é, trocar a senha e sair
-            if (usuario.get().trocarSenha() && !COM_SENHA_TEMPORARIA.contains(pedido.getRequestURI())) {
+            if (usuario.get().trocarSenha() && !COM_SENHA_TEMPORARIA.contains(caminho(pedido))) {
                 recusar(resposta, HttpServletResponse.SC_FORBIDDEN, "Troque a senha temporária antes de continuar.");
                 return;
             }
@@ -69,7 +78,7 @@ public class FiltroDeSessao extends OncePerRequestFilter {
             cadeia.doFilter(new ComQuem(pedido, usuario.get()), resposta);
             return;
         }
-        if (!obrigatorio || LIVRES.contains(pedido.getRequestURI())) {
+        if (!obrigatorio || LIVRES.contains(caminho(pedido))) {
             cadeia.doFilter(pedido, resposta);
             return;
         }
