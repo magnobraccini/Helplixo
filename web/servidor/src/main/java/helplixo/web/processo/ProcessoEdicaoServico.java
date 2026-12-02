@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -43,8 +44,14 @@ public class ProcessoEdicaoServico {
     private final ProcessoRepositorio repositorio;
     private final Clock relogio;
     private final AnexoRepositorio anexos;
+    private final long maximoArquivo, maximoProcesso;
 
-    public ProcessoEdicaoServico(ProcessoRepositorio repositorio, AnexoRepositorio anexos, Clock relogio) {
+    /** maximo-mb e maximo-processo-mb só diminuem os limites acima (demonstração na nuvem, com pouco espaço). 0 = valem os normais. */
+    public ProcessoEdicaoServico(ProcessoRepositorio repositorio, AnexoRepositorio anexos, Clock relogio,
+                                 @Value("${helplixo.anexos.maximo-mb:0}") long maximoMb,
+                                 @Value("${helplixo.anexos.maximo-processo-mb:0}") long maximoProcessoMb) {
+        this.maximoArquivo = maximoMb > 0 ? maximoMb * MB : Long.MAX_VALUE;
+        this.maximoProcesso = maximoProcessoMb > 0 ? Math.min(maximoProcessoMb * MB, LIMITE_TOTAL) : LIMITE_TOTAL;
         this.repositorio = repositorio;
         this.anexos = anexos;
         this.relogio = relogio;
@@ -152,13 +159,14 @@ public class ProcessoEdicaoServico {
         else if (DOCUMENTOS.contains(ext)) { categoria = "documento"; limite = LIMITE_DOCUMENTO; }
         else if (PACOTES.contains(ext)) { categoria = "pacote"; limite = LIMITE_PACOTE; }
         else { categoria = null; limite = 0; }
+        limite = Math.min(limite, maximoArquivo);
         if (nome.isEmpty() || tamanho == 0) erros.add("Escolha um arquivo (ele não pode estar vazio).");
         else if (PROGRAMAS.contains(ext)) erros.add("Programas (." + ext + ") só podem ser anexados dentro de um .zip.");
         else if (categoria == null) erros.add("Tipo de arquivo não aceito (." + ext + "). Aceitos: imagens, documentos e pacotes .zip, .7z, .rar.");
         else if (tamanho > limite) erros.add(nome + " passa do limite de " + (limite / MB) + " MB para " + Map.of("imagem", "imagens", "documento", "documentos", "pacote", "pacotes").get(categoria) + ".");
         long usado = anexosDe(processo).stream().mapToLong(Anexo::tamanho).sum();
-        if (erros.isEmpty() && usado + tamanho > LIMITE_TOTAL) {
-            erros.add("O processo passaria de " + (LIMITE_TOTAL / MB) + " MB em anexos (já tem " + (usado / MB) + " MB).");
+        if (erros.isEmpty() && usado + tamanho > maximoProcesso) {
+            erros.add("O processo passaria de " + (maximoProcesso / MB) + " MB em anexos (já tem " + (usado / MB) + " MB).");
         }
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
         Anexo a = new Anexo(UUID.randomUUID(), processo, nome, categoria, tipoConteudo == null ? "application/octet-stream" : tipoConteudo,

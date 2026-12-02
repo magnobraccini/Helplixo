@@ -2,6 +2,7 @@ package helplixo.web.login;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class SessaoController {
 
     private final SessaoServico sessoes;
+    private final boolean cookieSeguro;
 
-    public SessaoController(SessaoServico sessoes) {
+    /** cookieSeguro: o navegador só manda o cookie por HTTPS. Ligado na nuvem; desligado no localhost, que usa HTTP. */
+    public SessaoController(SessaoServico sessoes, @Value("${helplixo.login.cookie-seguro:false}") boolean cookieSeguro) {
         this.sessoes = sessoes;
+        this.cookieSeguro = cookieSeguro;
     }
 
     public record PedidoEntrada(String usuario, String senha) {}
@@ -44,8 +48,8 @@ public class SessaoController {
         return ResponseEntity.ok().header("Set-Cookie", cookie(s.chave(), segundos)).body(s);
     }
 
-    static String cookie(String valor, long segundos) {
-        return ResponseCookie.from(FiltroDeSessao.COOKIE, valor).httpOnly(true).sameSite("Strict").path("/api").maxAge(segundos).build().toString();
+    private String cookie(String valor, long segundos) {
+        return ResponseCookie.from(FiltroDeSessao.COOKIE, valor).httpOnly(true).secure(cookieSeguro).sameSite("Strict").path("/api").maxAge(segundos).build().toString();
     }
 
     @GetMapping("/sessao")

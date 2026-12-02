@@ -1,0 +1,9 @@
+# Só entra o que o Dockerfile usa; todo o resto fica de fora.
+*
+!telas
+!servidor
+telas/node_modules
+telas/dist
+servidor/target
+**/.env*
+**/*.log

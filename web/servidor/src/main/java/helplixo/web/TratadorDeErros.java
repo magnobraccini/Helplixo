@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Respostas de erro num formato só: {"erros": ["...", "..."]}.
@@ -36,6 +37,12 @@ public class TratadorDeErros {
     @ExceptionHandler(EdicaoServico.SemEdicaoException.class)
     ResponseEntity<Map<String, List<String>>> semEdicao(EdicaoServico.SemEdicaoException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("erros", List.of(e.getMessage())));
+    }
+
+    /** Arquivo maior que o servidor aceita receber (spring.servlet.multipart.*). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<Map<String, List<String>>> arquivoGrande(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("erros", List.of("O arquivo é grande demais para este servidor.")));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

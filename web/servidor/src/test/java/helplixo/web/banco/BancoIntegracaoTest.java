@@ -10,6 +10,7 @@ import helplixo.web.inventario.MaquinaRepositorio;
 import helplixo.web.login.AdministracaoServico;
 import helplixo.web.login.SessaoServico;
 import helplixo.web.processo.AnexoRepositorio;
+import helplixo.web.processo.AnexoRepositorioBanco;
 import helplixo.web.processo.Processo;
 import helplixo.web.processo.ProcessoEdicaoServico.Anexo;
 import helplixo.web.processo.ProcessoRepositorio;
@@ -24,6 +25,7 @@ import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -72,6 +74,8 @@ class BancoIntegracaoTest {
     ProcessoRepositorio processos;
     @Autowired
     AnexoRepositorio anexos;
+    @Autowired
+    JdbcClient sql;
     @Autowired
     SessaoServico sessoes;
     @Autowired
@@ -132,6 +136,19 @@ class BancoIntegracaoTest {
         anexos.guardar(a, conteudo);
         assertThat(anexos.anexo(processo, a.id())).contains(a);
         assertThat(anexos.conteudo(a.id())).isEqualTo(conteudo);
+    }
+
+    @Test
+    void anexoTambemPodeFicarInteiroNoBanco() {
+        AnexoRepositorio noBanco = new AnexoRepositorioBanco(sql, "pasta-que-nao-e-usada", "banco");
+        UUID processo = processos.processos().getFirst().id();
+        byte[] conteudo = {0, 1, 2, (byte) 255};
+        Anexo a = new Anexo(UUID.randomUUID(), processo, "tela.png", "imagem", "image/png", conteudo.length, "hash", "Magno",
+                LocalDateTime.of(2026, 12, 2, 8, 0));
+        noBanco.guardar(a, conteudo);
+        assertThat(noBanco.anexo(processo, a.id())).contains(a);
+        assertThat(noBanco.conteudo(a.id())).isEqualTo(conteudo);
+        assertThat(java.nio.file.Path.of("pasta-que-nao-e-usada")).doesNotExist();
     }
 
     @Test
