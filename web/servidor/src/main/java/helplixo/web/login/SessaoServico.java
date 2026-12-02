@@ -3,6 +3,9 @@ package helplixo.web.login;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.correio.Correio;
 import helplixo.web.login.ContaRepositorio.Conta;
+import helplixo.web.tentativa.TentativaRepositorio;
+import helplixo.web.tentativa.TentativaRepositorio.Tentativas;
+import helplixo.web.tentativa.TentativaRepositorio.Tipo;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -10,9 +13,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,8 +44,6 @@ public class SessaoServico {
 
     public record Sessao(String chave, Instant validaAte, Usuario usuario) {}
 
-    private record Tentativas(int erros, Instant esperarAte) {}
-
     static final int ERROS_ATE_ESPERAR = 5;
     static final Duration ESPERA_APOS_ERROS = Duration.ofMinutes(1);
     static final int MINIMO_SENHA = 8;
@@ -53,7 +52,7 @@ public class SessaoServico {
 
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
     private final SecureRandom aleatorio = new SecureRandom();
-    private final Map<String, Tentativas> tentativas = new ConcurrentHashMap<>();
+    private final TentativaRepositorio tentativas;
     private final ContaRepositorio contas;
     private final Correio correio;
     private final String hashInicial;
@@ -61,10 +60,11 @@ public class SessaoServico {
     private final Duration validade;
     private final Clock relogio;
 
-    public SessaoServico(ContaRepositorio contas, Correio correio, @Value("${helplixo.login.senha-inicial:}") String senhaInicial,
+    public SessaoServico(ContaRepositorio contas, TentativaRepositorio tentativas, Correio correio, @Value("${helplixo.login.senha-inicial:}") String senhaInicial,
                          @Value("${helplixo.login.admin-inicial:}") String adminInicial,
                          @Value("${helplixo.login.validade-horas:8}") long horas, Clock relogio) {
         this.contas = contas;
+        this.tentativas = tentativas;
         this.correio = correio;
         this.validade = Duration.ofHours(horas);
         this.relogio = relogio;
@@ -101,9 +101,9 @@ public class SessaoServico {
     }
 
     public Sessao entrar(String login, String senha) {
-        String chaveLogin = login == null ? "" : login.trim().toLowerCase();
+        String chaveLogin = login == null ? "" : login.replace("\0", "").trim().toLowerCase(); // o PostgreSQL não aceita o caractere nulo
         Instant agora = relogio.instant();
-        Tentativas t = tentativas.getOrDefault(chaveLogin, new Tentativas(0, Instant.MIN));
+        Tentativas t = tentativas.de(Tipo.LOGIN, chaveLogin);
         if (agora.isBefore(t.esperarAte())) {
             long seg = Math.max(1, Duration.between(agora, t.esperarAte()).toSeconds());
             throw new RegraVioladaException(List.of("Muitas tentativas erradas. Tente de novo em " + seg + " segundos."));
@@ -113,13 +113,13 @@ public class SessaoServico {
         if (!confere(conta, senha)) {
             int erros = t.erros() + 1;
             if (erros >= ERROS_ATE_ESPERAR) {
-                tentativas.put(chaveLogin, new Tentativas(0, agora.plus(ESPERA_APOS_ERROS)));
+                tentativas.guardar(Tipo.LOGIN, chaveLogin, new Tentativas(0, agora.plus(ESPERA_APOS_ERROS)));
                 throw new LoginRecusado("Usuário ou senha incorretos. Foram " + ERROS_ATE_ESPERAR + " erros seguidos: espere 1 minuto.");
             }
-            tentativas.put(chaveLogin, new Tentativas(erros, Instant.MIN));
+            tentativas.guardar(Tipo.LOGIN, chaveLogin, new Tentativas(erros, Instant.EPOCH));
             throw new LoginRecusado("Usuário ou senha incorretos.");
         }
-        tentativas.remove(chaveLogin);
+        tentativas.limpar(Tipo.LOGIN, chaveLogin);
         byte[] bytes = new byte[32];
         aleatorio.nextBytes(bytes);
         Sessao s = new Sessao(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), agora.plus(validade), conta.usuario());

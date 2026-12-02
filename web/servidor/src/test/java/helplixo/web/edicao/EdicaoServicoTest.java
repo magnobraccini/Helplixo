@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import helplixo.web.edicao.EdicaoServico.EntradaRecusada;
+import helplixo.web.tentativa.TentativaRepositorioMemoria;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +28,7 @@ class EdicaoServicoTest {
     final RelogioManual relogio = new RelogioManual();
 
     EdicaoServico servico(String senha) {
-        return new EdicaoServico(senha, 8, relogio);
+        return new EdicaoServico(senha, 8, new ChaveEdicaoRepositorioMemoria(), new TentativaRepositorioMemoria(), relogio);
     }
 
     @Test

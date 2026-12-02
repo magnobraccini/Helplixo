@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import helplixo.web.chamado.Chamado;
 import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.StatusChamado;
+import helplixo.web.edicao.ChaveEdicaoRepositorioBanco;
+import helplixo.web.edicao.EdicaoServico;
 import helplixo.web.inventario.MaquinaRepositorio;
 import helplixo.web.login.AdministracaoServico;
 import helplixo.web.login.SessaoServico;
@@ -14,7 +16,9 @@ import helplixo.web.processo.AnexoRepositorioBanco;
 import helplixo.web.processo.Processo;
 import helplixo.web.processo.ProcessoEdicaoServico.Anexo;
 import helplixo.web.processo.ProcessoRepositorio;
+import helplixo.web.tentativa.TentativaRepositorioBanco;
 import java.sql.DriverManager;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -149,6 +153,29 @@ class BancoIntegracaoTest {
         assertThat(noBanco.anexo(processo, a.id())).contains(a);
         assertThat(noBanco.conteudo(a.id())).isEqualTo(conteudo);
         assertThat(java.nio.file.Path.of("pasta-que-nao-e-usada")).doesNotExist();
+    }
+
+    /** Duas cópias do servidor no mesmo banco: a chave e a espera valem nas duas. */
+    @Test
+    void edicaoETentativasValemEmOutraCopiaDoServidor() {
+        EdicaoServico a = copia();
+        EdicaoServico b = copia();
+        String chave = a.entrar("senha-do-teste-unitario", "10.0.0.1").chave();
+        b.exigir(chave);
+        b.sair(chave);
+        assertThat(a.validaAte(chave)).isEmpty();
+        for (int i = 0; i < 5; i++) {
+            EdicaoServico vez = i % 2 == 0 ? a : b;
+            assertThatThrownBy(() -> vez.entrar("errada", "10.0.0.2")).isInstanceOf(EdicaoServico.EntradaRecusada.class);
+        }
+        assertThatThrownBy(() -> b.entrar("senha-do-teste-unitario", "10.0.0.2")).hasMessageContaining("Muitas tentativas");
+        assertThat(b.entrar("senha-do-teste-unitario", "10.0.0.3").chave()).isNotBlank();
+        // um login enorme ou com caractere nulo não derruba o servidor
+        assertThatThrownBy(() -> sessoes.entrar("x\0" + "y".repeat(5000), "errada")).isInstanceOf(SessaoServico.LoginRecusado.class);
+    }
+
+    private EdicaoServico copia() {
+        return new EdicaoServico("senha-do-teste-unitario", 8, new ChaveEdicaoRepositorioBanco(sql), new TentativaRepositorioBanco(sql), Clock.systemUTC());
     }
 
     @Test
