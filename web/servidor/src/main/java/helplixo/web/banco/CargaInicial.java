@@ -33,6 +33,8 @@ import org.springframework.stereotype.Component;
 public class CargaInicial implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CargaInicial.class);
+    /** Número qualquer, fixo, que identifica a trava da carga inicial no PostgreSQL. */
+    static final long TRAVA_DA_CARGA = 4_842_001L;
 
     private final JdbcClient sql;
     private final Transacao transacao;
@@ -77,6 +79,9 @@ public class CargaInicial implements ApplicationRunner {
     }
 
     void carregar() {
+        // Na nuvem várias cópias do servidor podem ligar juntas no banco vazio. Esta trava faz uma esperar a outra
+        // terminar (ela se solta sozinha no fim da transação); a que vem depois já encontra as tabelas cheias.
+        sql.sql("select count(*) from (select pg_advisory_xact_lock(" + TRAVA_DA_CARGA + ")) t").query(Long.class).single();
         if (vazia("usuario")) {
             // só login, nome e cargo: a senha nunca vem do arquivo (vale a senha inicial até a pessoa trocar)
             ContaRepositorioMemoria.ler(json, usuarios).forEach(c -> sql.sql("insert into usuario (login, nome, cargo, email, administrador) values (:l, :n, :c, :e, :a)")
