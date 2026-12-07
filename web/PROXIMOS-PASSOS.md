@@ -59,6 +59,7 @@ A seguir:
     - **Limites de texto** (`Limites`): 4.000 letras em descrição, observação e anotação; 200 em contato, e-mail e técnico.
     - **Anexos**: programa disfarçado (`MZ`/`ELF` com outra extensão) e imagem que não começa com a assinatura do formato são recusados; nome com até 150 letras.
     - 133 testes (10 de banco, pulados sem o Docker; um novo confere a trava no PostgreSQL).
+    - Publicado em 07/12/2026 (`a03f144`). O envio para a branch gera só uma prévia na Vercel (sem as variáveis, ela não sobe); a produção foi publicada à parte, do mesmo commit. No ar: cabeçalhos de proteção presentes, login continua obrigatório, telas de entrada sem bloqueio da CSP.
 
 Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste (feito: item 19).
 
