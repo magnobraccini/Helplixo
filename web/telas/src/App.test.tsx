@@ -85,8 +85,14 @@ describe('tema', () => {
     expect(document.documentElement.dataset.tema).toBe('escuro')
     expect(window.localStorage.getItem('helplixo-tema')).toBe('escuro')
     expect(screen.getByRole('radio', { name: /Escuro/ })).toHaveAttribute('aria-checked', 'true')
-    // Regra: no tema escuro, a capa usa a versão noturna.
-    expect(container.querySelector<HTMLElement>('.capa')!.style.background).toBe('rgb(27, 26, 24)')
+    // Regra: no tema escuro, a capa do Início continua clara e só a janela mostra a noite...
+    const capa = () => container.querySelector<HTMLElement>('.capa')!
+    expect(capa()).toHaveAttribute('data-cena', 'inicio')
+    expect(capa().style.background).toBe('rgb(251, 241, 225)')
+    expect(capa().querySelector('[data-estrelas]')).not.toBeNull()
+    // ...e as outras capas usam a versão noturna.
+    await userEvent.click(screen.getByRole('button', { name: /Chamados/ }))
+    expect(capa().style.background).toBe('rgb(27, 26, 24)')
   })
 
   it('"Igual ao sistema" segue o Windows', async () => {
