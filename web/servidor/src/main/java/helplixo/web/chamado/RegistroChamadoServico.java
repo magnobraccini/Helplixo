@@ -2,6 +2,7 @@ package helplixo.web.chamado;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import helplixo.web.Cargos;
+import helplixo.web.Limites;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.inventario.Maquina;
 import helplixo.web.inventario.MaquinaRepositorio;
@@ -102,6 +103,11 @@ public class RegistroChamadoServico {
         String area = escolhido(p.area(), opcoes.areas(), "Sup. Técnico", "A área", erros);
         String urgencia = escolhido(p.urgencia(), opcoes.urgencias(), "Normal", "A urgência", erros);
         String ocorrencia = escolhido(p.ocorrencia(), opcoes.ocorrencias(), "Solicitação", "A ocorrência", erros);
+        Limites.conferir(erros, contato, Limites.CURTO, "O contato");
+        Limites.conferir(erros, email, Limites.CURTO, "O e-mail");
+        Limites.conferir(erros, tecnico, Limites.CURTO, "O técnico");
+        Limites.conferir(erros, descricao, Limites.LONGO, "A descrição");
+        Limites.conferir(erros, limpo(p.observacao()), Limites.LONGO, "A observação");
         if (!erros.isEmpty()) {
             throw new RegraVioladaException(erros);
         }

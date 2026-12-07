@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Onde os chamados ficam guardados. Duas versões com o mesmo "balcão":
@@ -27,4 +28,10 @@ public interface ChamadoRepositorio {
 
     /** Guarda o chamado (troca o que tem o mesmo número). */
     void salvar(Chamado chamado);
+
+    /**
+     * Faz a ação com o chamado "trancado": dois pedidos no mesmo chamado (clique duplo, dois técnicos ao mesmo tempo)
+     * esperam um pelo outro. Quem chega depois relê o chamado já atualizado, então ninguém apaga a anotação do outro.
+     */
+    <T> T comTrava(String numero, Supplier<T> acao);
 }

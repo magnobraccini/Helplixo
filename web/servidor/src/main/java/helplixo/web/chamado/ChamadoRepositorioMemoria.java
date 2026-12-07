@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
@@ -79,6 +80,11 @@ public class ChamadoRepositorioMemoria implements ChamadoRepositorio {
         Chamado novo = criarComNumero.apply(proximoNumero());
         chamados.add(novo);
         return novo;
+    }
+
+    @Override
+    public synchronized <T> T comTrava(String numero, Supplier<T> acao) {
+        return acao.get();
     }
 
     /** Troca o chamado guardado pela versão nova (mesmo número). */

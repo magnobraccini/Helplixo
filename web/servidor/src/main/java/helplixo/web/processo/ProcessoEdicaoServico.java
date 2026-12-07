@@ -164,6 +164,9 @@ public class ProcessoEdicaoServico {
         else if (PROGRAMAS.contains(ext)) erros.add("Programas (." + ext + ") só podem ser anexados dentro de um .zip.");
         else if (categoria == null) erros.add("Tipo de arquivo não aceito (." + ext + "). Aceitos: imagens, documentos e pacotes .zip, .7z, .rar.");
         else if (tamanho > limite) erros.add(nome + " passa do limite de " + (limite / MB) + " MB para " + Map.of("imagem", "imagens", "documento", "documentos", "pacote", "pacotes").get(categoria) + ".");
+        else if (nome.length() > MAXIMO_NOME) erros.add("O nome do arquivo passa de " + MAXIMO_NOME + " letras. Renomeie antes de enviar.");
+        else if (programaDisfarcado(dados)) erros.add(nome + " é um programa com outra extensão. Programas só podem ser anexados dentro de um .zip.");
+        else if (categoria.equals("imagem") && !imagemDeVerdade(ext, dados)) erros.add(nome + " não é uma imagem ." + ext + " de verdade (o conteúdo não confere com a extensão).");
         long usado = anexosDe(processo).stream().mapToLong(Anexo::tamanho).sum();
         if (erros.isEmpty() && usado + tamanho > maximoProcesso) {
             erros.add("O processo passaria de " + (maximoProcesso / MB) + " MB em anexos (já tem " + (usado / MB) + " MB).");
@@ -173,6 +176,34 @@ public class ProcessoEdicaoServico {
                 tamanho, sha256(dados), quem, LocalDateTime.now(relogio));
         anexos.guardar(a, dados);
         return a;
+    }
+
+    static final int MAXIMO_NOME = 150;
+
+    /** Os primeiros bytes de um programa do Windows ("MZ") ou do Linux (ELF), seja qual for a extensão. */
+    static boolean programaDisfarcado(byte[] d) {
+        boolean windows = d.length >= 2 && d[0] == 'M' && d[1] == 'Z';
+        boolean linux = d.length >= 4 && d[0] == 0x7F && d[1] == 'E' && d[2] == 'L' && d[3] == 'F';
+        return windows || linux;
+    }
+
+    /** A "assinatura" no começo do arquivo confere com a extensão (um .png precisa começar como PNG). */
+    static boolean imagemDeVerdade(String ext, byte[] d) {
+        return switch (ext) {
+            case "png" -> comeca(d, 0x89, 'P', 'N', 'G');
+            case "jpg", "jpeg" -> comeca(d, 0xFF, 0xD8, 0xFF);
+            case "gif" -> comeca(d, 'G', 'I', 'F', '8');
+            case "webp" -> comeca(d, 'R', 'I', 'F', 'F') && d.length >= 12 && d[8] == 'W' && d[9] == 'E' && d[10] == 'B' && d[11] == 'P';
+            default -> false;
+        };
+    }
+
+    private static boolean comeca(byte[] d, int... inicio) {
+        if (d.length < inicio.length) return false;
+        for (int i = 0; i < inicio.length; i++) {
+            if ((d[i] & 0xFF) != inicio[i]) return false;
+        }
+        return true;
     }
 
     private static String sha256(byte[] dados) {

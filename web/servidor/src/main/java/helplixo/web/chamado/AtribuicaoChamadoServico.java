@@ -1,6 +1,7 @@
 package helplixo.web.chamado;
 
 import helplixo.web.Cargos;
+import helplixo.web.Limites;
 import helplixo.web.RegraVioladaException;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -49,6 +50,9 @@ public class AtribuicaoChamadoServico {
         }
         String novo = pedido == null || pedido.tecnico() == null || pedido.tecnico().isBlank() ? null : pedido.tecnico().trim();
         String antes = atual.tecnico() == null || atual.tecnico().isBlank() ? null : atual.tecnico();
+        if (novo != null && novo.length() > Limites.CURTO) {
+            throw new RegraVioladaException(List.of("O nome do técnico passa do limite de " + Limites.CURTO + " letras."));
+        }
         if (Objects.equals(novo, antes)) {
             return atual;
         }

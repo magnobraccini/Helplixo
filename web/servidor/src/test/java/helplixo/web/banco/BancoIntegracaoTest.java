@@ -110,6 +110,32 @@ class BancoIntegracaoTest {
         assertThat(chamados.proximoNumero()).isEqualTo(String.valueOf(Long.parseLong(novo.numero()) + 1));
     }
 
+    /** Dois técnicos anotando no mesmo chamado ao mesmo tempo: com a trava, as duas anotações ficam (ninguém apaga a do outro). */
+    @Test
+    void travaDoChamadoNaoPerdeAnotacaoDeQuemGravaJunto() throws Exception {
+        LocalDateTime t = LocalDateTime.of(2026, 12, 2, 9, 0);
+        Chamado c = chamados.adicionar(n -> new Chamado(n, "", "Protocolo - SEAD", "Beltrano", "", "Outro", "Teste da trava.", "", "",
+                "Redes", StatusChamado.EM_ANDAMENTO, "Baixa", "Solicitação", false, t, List.of(), null, ""));
+        java.util.function.Function<String, java.util.concurrent.Callable<Object>> anotar = quem -> () ->
+                chamados.comTrava(c.numero(), () -> {
+                    Chamado atual = chamados.porNumero(c.numero()).orElseThrow();
+                    try {
+                        Thread.sleep(150); // segura a trava um pouco: o outro precisa esperar
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    var andamento = new java.util.ArrayList<>(atual.andamento());
+                    andamento.add(new Chamado.Anotacao("Anotação de " + quem, t.plusHours(1), quem));
+                    chamados.salvar(new Chamado(atual.numero(), "", "Protocolo - SEAD", "Beltrano", "", "Outro", "Teste da trava.", "", "",
+                            "Redes", StatusChamado.EM_ANDAMENTO, "Baixa", "Solicitação", false, t, andamento, null, ""));
+                    return null;
+                });
+        try (var dois = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            for (var f : dois.invokeAll(List.of(anotar.apply("Magno"), anotar.apply("Diego")))) f.get();
+        }
+        assertThat(chamados.porNumero(c.numero()).orElseThrow().andamento()).hasSize(2);
+    }
+
     @Test
     void transacaoDesfazTudoQuandoAlgoFalhaNoMeio() {
         LocalDateTime t = LocalDateTime.of(2026, 12, 1, 10, 0);

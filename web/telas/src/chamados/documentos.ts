@@ -38,8 +38,17 @@ export function folhaDoChamado(c: Chamado, equipamento?: string): FolhaPdf {
 
 const COLUNAS = ['Nº', 'Nº Semin', 'Setor - Secretaria', 'Contato', 'Problema', 'Técnico', 'Status', 'Urgência', 'Data', 'Hora', 'Min.', 'Não computável']
 
+/**
+ * Texto que começa com = + - @ vira fórmula no Excel (ex.: um contato "=HIPERLINK(...)" digitado no chamado).
+ * O apóstrofo na frente faz o Excel mostrar como texto. Números (como -5) continuam números.
+ */
+const semFormula = (v: string) => (/^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v)
+
 /** Aspas só quando precisa: ponto e vírgula, aspas ou quebra de linha. */
-const celula = (v: string) => (/[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+const celula = (bruto: string) => {
+  const v = semFormula(bruto)
+  return /[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
 
 /**
  * A lista em .csv para o Excel em português: separador ";" e a marca BOM no começo,

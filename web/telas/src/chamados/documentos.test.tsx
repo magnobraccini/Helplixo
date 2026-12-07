@@ -40,6 +40,13 @@ describe('lista em Excel (.csv)', () => {
     expect(linha).toContain(';"Ana ""Aninha""";"Rede; lenta";Diego;Aberto;Normal;')
     expect(csv.endsWith('\r\n')).toBe(true)
   })
+
+  it('não deixa um texto digitado virar fórmula do Excel', () => {
+    const csv = csvDosChamados([chamado({ numero: '9', contato: '=HIPERLINK("http://x";"clique")', problema: '@SOMA(1;2)' })], agora)
+    const linha = csv.split('\r\n')[1]
+    expect(linha).toContain(';"\'=HIPERLINK(""http://x"";""clique"")";"\'@SOMA(1;2)";')
+    expect(linha).not.toMatch(/;=/)
+  })
 })
 
 describe('PDF e Excel na tela de Chamados', () => {

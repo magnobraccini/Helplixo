@@ -1,6 +1,7 @@
 package helplixo.web.chamado;
 
 import helplixo.web.banco.Transacao;
+import helplixo.web.Limites;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.inventario.InventarioServico;
 import java.time.Clock;
@@ -71,7 +72,10 @@ public class ChamadoServico {
         }
         if (pedido.tecnico() == null || pedido.tecnico().isBlank()) {
             erros.add(fechar ? "Escolha o técnico que realizou." : "Escolha o técnico.");
+        } else {
+            Limites.conferir(erros, pedido.tecnico().trim(), Limites.CURTO, "O técnico");
         }
+        Limites.conferir(erros, texto, Limites.LONGO, "A anotação");
         // horário: não pode estar no futuro nem antes da abertura
         LocalDateTime agora = LocalDateTime.now(relogio);
         LocalDateTime quando = pedido.quando();

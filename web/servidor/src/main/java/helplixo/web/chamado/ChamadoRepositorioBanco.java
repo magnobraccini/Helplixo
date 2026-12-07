@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -69,6 +70,14 @@ public class ChamadoRepositorioBanco implements ChamadoRepositorio {
         Chamado novo = criarComNumero.apply(proximoNumero());
         salvar(novo);
         return novo;
+    }
+
+    /** Trava só este chamado (chave 4202 + número) até o fim da transação; os outros chamados seguem livres. */
+    @Override
+    @Transactional
+    public <T> T comTrava(String numero, Supplier<T> acao) {
+        sql.sql("select pg_advisory_xact_lock(4202, hashtext(:n))").param("n", numero).query().singleRow();
+        return acao.get();
     }
 
     /** Grava a linha do chamado (nova ou trocada) e reescreve o andamento dele. */

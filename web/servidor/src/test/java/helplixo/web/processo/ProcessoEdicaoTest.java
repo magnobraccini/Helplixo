@@ -145,6 +145,35 @@ class ProcessoEdicaoTest {
     }
 
     @Test
+    void anexoDisfarcadoEhRecusado() throws Exception {
+        String id = criarProcesso("Impressora sem papel");
+        String url = "/api/processos/" + id + "/anexos";
+        // um programa renomeado para .pdf
+        var exe = new MockMultipartFile("arquivo", "manual.pdf", "application/pdf", new byte[] {'M', 'Z', 0, 0, 1});
+        mvc.perform(multipart(url).file(exe).header(EdicaoController.CABECALHO, chave))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros[0]", is("manual.pdf é um programa com outra extensão. Programas só podem ser anexados dentro de um .zip.")));
+        // uma página HTML com nome de imagem
+        var falsa = new MockMultipartFile("arquivo", "tela.png", "image/png", "<html><script>alert(1)</script>".getBytes());
+        mvc.perform(multipart(url).file(falsa).header(EdicaoController.CABECALHO, chave))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros[0]", is("tela.png não é uma imagem .png de verdade (o conteúdo não confere com a extensão).")));
+        // nome enorme
+        var nomeLongo = new MockMultipartFile("arquivo", "a".repeat(200) + ".txt", "text/plain", "ok".getBytes());
+        mvc.perform(multipart(url).file(nomeLongo).header(EdicaoController.CABECALHO, chave))
+                .andExpect(status().isUnprocessableEntity());
+        // uma imagem de verdade passa, e o download avisa o navegador para não "adivinhar" o tipo
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
+        String corpo = mvc.perform(multipart(url).file(new MockMultipartFile("arquivo", "tela.png", "image/png", png))
+                        .header(EdicaoController.CABECALHO, chave))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String anexo = json.readTree(corpo).get("id").asText();
+        mvc.perform(get(url + "/" + anexo))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Content-Type", "image/png"));
+    }
+
+    @Test
     void imagemDaPastaDeDadosNaoDeixaSairDaPasta() throws Exception {
         mvc.perform(get("/api/processos/imagem").param("caminho", "../application.properties")).andExpect(status().isNotFound());
         mvc.perform(get("/api/processos/imagem").param("caminho", "anexos/../../chamados.json")).andExpect(status().isNotFound());

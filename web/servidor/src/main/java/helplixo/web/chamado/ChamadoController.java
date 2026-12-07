@@ -98,7 +98,7 @@ public class ChamadoController {
     public Chamado assumir(@PathVariable String numero,
                            @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
                            @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
-        return atribuicao.assumir(detalhe(numero), usuario, cargo);
+        return repositorio.comTrava(numero, () -> atribuicao.assumir(detalhe(numero), usuario, cargo));
     }
 
     /** Escolhe ou troca o técnico (vazio = sem técnico). Corpo: {"tecnico": "Diego"}. Técnico e Chefe de TI. */
@@ -106,11 +106,12 @@ public class ChamadoController {
     public Chamado trocarTecnico(@PathVariable String numero, @RequestBody AtribuicaoChamadoServico.PedidoTecnico pedido,
                                  @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
                                  @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
-        return atribuicao.trocarTecnico(detalhe(numero), pedido, usuario, cargo);
+        return repositorio.comTrava(numero, () -> atribuicao.trocarTecnico(detalhe(numero), pedido, usuario, cargo));
     }
 
     @PostMapping("/{numero}/resultado")
     public ChamadoServico.Resultado registrarResultado(@PathVariable String numero, @RequestBody ChamadoServico.PedidoResultado pedido) {
-        return servico.registrar(detalhe(numero), pedido);
+        // dentro da trava: quem chegou depois relê o chamado (ex.: o outro técnico acabou de fechar)
+        return repositorio.comTrava(numero, () -> servico.registrar(detalhe(numero), pedido));
     }
 }
