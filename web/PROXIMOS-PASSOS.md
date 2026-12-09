@@ -75,6 +75,11 @@ A seguir:
     - `GET /api/admin/trilha?tipo=&q=&antes=`: só administrador ativo, de 100 em 100, os mais novos primeiro. Não existe rota para alterar nem apagar.
     - **Decisão minha, a confirmar:** só os administradores leem a trilha (no Helplixo Admin).
     - 152 testes (12 de banco, pulados sem o Docker).
+29. ✅ **Cadastros mestres no Helplixo Admin** (09/12/2026; `PROJECAO.md`, fase 1, item 3). Pacote `cadastro`: tabela `cadastro` (lista, nome, ativo, ordem), migração `V7__cadastros.sql`. Na primeira subida, a `CargaInicial` copia as listas de `opcoes-chamado.json`.
+    - Listas: setores, problemas, áreas e ocorrências. Os locais da máquina são os setores ativos mais "Depósito da TI" e "Assistência técnica", que ficam fixos porque definem a situação da máquina (reserva, manutenção). As urgências continuam fixas: vão definir o prazo (item 4).
+    - Regras (**decididas por mim, a confirmar**): desativar, nunca apagar; sem renomear (cria-se o certo e desativa-se o errado); nome repetido recusado, sem ligar para maiúsculas (o banco também barra); setor no formato "Setor - Secretaria"; cada lista fica com pelo menos um item ativo. Setor digitado à mão no chamado continua aceito. Toda mudança vai para a trilha (assunto "Cadastros").
+    - `GET /api/cadastros` (listas ativas, para todas as telas); `GET/POST /api/admin/cadastros`, `POST .../desativar` e `.../reativar` (só administrador). O registro de chamado passou a usar as listas ativas.
+    - 158 testes (13 de banco, pulados sem o Docker).
 
 Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste (feito: item 19).
 
@@ -125,6 +130,7 @@ Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, i
 23. ✅ **Anexos no chamado e na máquina** (09/12/2026): componente `arquivos/AnexosDoDono.tsx`. No chamado, quadro "Anexos" na aba Dados, abaixo da observação; na máquina, aba nova "Anexos". A lista mostra ícone, nome (abre ou baixa), tamanho, quem enviou e quando. "+ Anexar arquivo" só aparece para quem pode (chamado fechado: só o Chefe; máquina: modo edição); no lugar, o motivo. "Apagar" pede confirmação na própria linha. Os erros vêm do servidor. Conferido no navegador com o servidor no ar. 154 testes passando.
 24. ✅ **Setor - Secretaria com digitação** (09/12/2026): no registro do chamado, o campo virou texto com sugestões da lista (como o Contato); dá para escolher ou digitar. Continua vindo da máquina quando ela tem setor. 155 testes passando.
 25. ✅ **Trilha de auditoria no Helplixo Admin** (09/12/2026): abas "Logins" e "Trilha de auditoria" (`admin/TrilhaAuditoria.tsx`). Tabela com quando, quem (e cargo), o que fez (e o assunto), em quê e detalhe; busca por texto, filtro por assunto e "Mostrar mais antigos". Conferido no navegador com o servidor no ar. 157 testes passando.
+26. ✅ **Cadastros no Helplixo Admin** (09/12/2026): aba "Cadastros" (`admin/Cadastros.tsx`), com uma pílula por lista, a contagem de itens ativos, "Adicionar", "Desativar" / "Reativar" e "Mostrar desativados". As listas fixas `SETORES` e `LOCAIS` saíram das telas: contato interno, ficha e movimentação da máquina e o fechamento do chamado leem do servidor (`cadastros/useListas.ts`). Um valor que não está mais na lista (setor desativado, local antigo) continua como opção na ficha, para não se perder ao salvar. Conferido no navegador com o servidor no ar. 159 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 

@@ -3,6 +3,7 @@ import { desativarConta, listarContas, reativarConta, redefinirSenha, type ComSe
 import { ErroDaApi } from '../api/cliente'
 import type { Usuario } from '../api/sessao'
 import { FormConta } from './FormConta'
+import { Cadastros } from './Cadastros'
 import { TrilhaAuditoria } from './TrilhaAuditoria'
 import './admin.css'
 
@@ -43,7 +44,7 @@ function Administracao({ usuario, aoSair }: Props) {
   const [formulario, setFormulario] = useState<LinhaConta | 'novo' | null>(null)
   const [senha, setSenha] = useState<ComSenha | null>(null)
   const [confirmando, setConfirmando] = useState<string | null>(null)
-  const [aba, setAba] = useState<'logins' | 'trilha'>('logins')
+  const [aba, setAba] = useState<'logins' | 'cadastros' | 'trilha'>('logins')
 
   const carregar = useCallback(() => {
     listarContas()
@@ -83,7 +84,9 @@ function Administracao({ usuario, aoSair }: Props) {
           <p className="admin-subtitulo">
             {aba === 'logins'
               ? 'Logins de quem usa o Helplixo. Desativar não apaga: o histórico dos chamados continua.'
-              : 'Quem fez o quê e quando: Admin, entradas, modo edição, contatos, calendário, processos e anexos.'}
+              : aba === 'cadastros'
+                ? 'Setores, problemas, áreas e ocorrências que aparecem nas telas do Helplixo.'
+                : 'Quem fez o quê e quando: Admin, entradas, modo edição, contatos, calendário, processos, anexos e cadastros.'}
           </p>
         </div>
         <div className="admin-quem">
@@ -98,11 +101,15 @@ function Administracao({ usuario, aoSair }: Props) {
         <button type="button" role="tab" aria-selected={aba === 'logins'} onClick={() => setAba('logins')}>
           Logins
         </button>
+        <button type="button" role="tab" aria-selected={aba === 'cadastros'} onClick={() => setAba('cadastros')}>
+          Cadastros
+        </button>
         <button type="button" role="tab" aria-selected={aba === 'trilha'} onClick={() => setAba('trilha')}>
           Trilha de auditoria
         </button>
       </div>
 
+      {aba === 'cadastros' && <Cadastros />}
       {aba === 'trilha' && <TrilhaAuditoria />}
       {aba === 'logins' && (
         <>

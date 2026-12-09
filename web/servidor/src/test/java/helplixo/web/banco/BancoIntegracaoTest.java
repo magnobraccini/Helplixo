@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import helplixo.web.arquivo.Arquivo;
 import helplixo.web.arquivo.ArquivoRepositorio;
 import helplixo.web.arquivo.ArquivoRepositorioBanco;
+import helplixo.web.cadastro.Cadastro;
+import helplixo.web.cadastro.CadastroRepositorioBanco;
 import helplixo.web.chamado.Chamado;
 import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.StatusChamado;
@@ -265,5 +267,16 @@ class BancoIntegracaoTest {
         assertThatThrownBy(() -> sql.sql("update evento set quem = 'outro'").update()).hasMessageContaining("não pode ser alterada");
         assertThatThrownBy(() -> sql.sql("delete from evento").update()).hasMessageContaining("não pode ser alterada");
         assertThatThrownBy(() -> sql.sql("truncate evento").update()).hasMessageContaining("não pode ser alterada");
+    }
+
+    @Test
+    void cadastrosVemDaCargaInicialENaoRepetemNome() {
+        CadastroRepositorioBanco cadastros = new CadastroRepositorioBanco(sql);
+        assertThat(cadastros.todos()).extracting(Cadastro::nome).contains("Protocolo - SEAD", "Impressora", "Redes", "Solicitação");
+        cadastros.adicionar(new Cadastro(Cadastro.SETOR, "Almoxarifado - SEAD", true, 99));
+        cadastros.ativar(Cadastro.SETOR, "Almoxarifado - SEAD", false);
+        assertThat(cadastros.todos()).filteredOn(c -> c.nome().equals("Almoxarifado - SEAD")).extracting(Cadastro::ativo).containsExactly(false);
+        // o mesmo nome com outras maiúsculas: o índice do banco também recusa
+        assertThatThrownBy(() -> cadastros.adicionar(new Cadastro(Cadastro.SETOR, "almoxarifado - sead", true, 100))).isInstanceOf(RuntimeException.class);
     }
 }

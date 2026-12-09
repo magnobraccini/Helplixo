@@ -4,7 +4,7 @@ import { registrarResultado, STATUS, type Chamado, type StatusChamado } from '..
 import { instante, lerDataHora, paraServidor } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { conferirHorario } from './regras'
-import { LOCAIS } from '../inventario/regras'
+import { comAtual, useListas } from '../cadastros/useListas'
 
 type Props = {
   chamado: Chamado
@@ -22,6 +22,7 @@ type Props = {
 export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalvar, podeMovimentar = false }: Props) {
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
+  const listas = useListas()
   const mudar = (parcial: Partial<DadosFormulario>) => {
     setErros([])
     aoMudar({ ...dados, ...parcial })
@@ -156,7 +157,7 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
                 Foi para *
                 <select value={dados.movDestino} onChange={(e) => mudar({ movDestino: e.target.value })}>
                   <option value="">Escolha o destino…</option>
-                  {LOCAIS.map((l) => (
+                  {comAtual(listas.locais, dados.movDestino).map((l) => (
                     <option key={l} value={l}>
                       {l}
                     </option>

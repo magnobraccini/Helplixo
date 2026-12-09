@@ -2,6 +2,8 @@ package helplixo.web.chamado;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import helplixo.web.Cargos;
+import helplixo.web.cadastro.Cadastro;
+import helplixo.web.cadastro.CadastroServico;
 import helplixo.web.Limites;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.inventario.Maquina;
@@ -45,9 +47,11 @@ public class RegistroChamadoServico {
     private final MaquinaRepositorio maquinas;
     private final Clock relogio;
     private final Opcoes opcoes;
+    private final CadastroServico cadastros;
 
     public RegistroChamadoServico(ChamadoRepositorio chamados, MaquinaRepositorio maquinas, Clock relogio, ObjectMapper json,
-                                  @Value("${helplixo.dados.opcoes-chamado}") Resource arquivo) {
+                                  @Value("${helplixo.dados.opcoes-chamado}") Resource arquivo, CadastroServico cadastros) {
+        this.cadastros = cadastros;
         this.chamados = chamados;
         this.maquinas = maquinas;
         this.relogio = relogio;
@@ -59,11 +63,18 @@ public class RegistroChamadoServico {
     }
 
     public Formulario formulario() {
-        return new Formulario(chamados.proximoNumero(), opcoes);
+        return new Formulario(chamados.proximoNumero(), opcoesAtuais());
+    }
+
+    /** Setores, problemas, áreas e ocorrências vêm dos cadastros (só os ativos); as urgências continuam fixas (vão definir o prazo). */
+    private Opcoes opcoesAtuais() {
+        return new Opcoes(cadastros.ativos(Cadastro.SETOR), cadastros.ativos(Cadastro.PROBLEMA), cadastros.ativos(Cadastro.AREA),
+                opcoes.urgencias(), cadastros.ativos(Cadastro.OCORRENCIA));
     }
 
     public Chamado registrar(PedidoRegistro p, String usuario, String cargo) {
         List<String> erros = new ArrayList<>();
+        Opcoes opcoes = opcoesAtuais();
         if (!Cargos.existe(cargo) || usuario == null || usuario.isBlank()) {
             throw new RegraVioladaException(List.of("Informe quem está registrando (nome e cargo)."));
         }
@@ -87,7 +98,7 @@ public class RegistroChamadoServico {
             }
         }
         // Setor: escolhido na lista ou digitado à mão (são muitos). Se bater com a lista, fica a grafia dela.
-        String setor = setorNormal(p.setor());
+        String setor = setorNormal(p.setor(), opcoes.setores());
         if (setor.isEmpty()) erros.add("Escolha ou digite o setor - secretaria.");
         Limites.conferir(erros, setor, Limites.CURTO, "O setor");
         String contato = limpo(p.contato());
@@ -123,9 +134,9 @@ public class RegistroChamadoServico {
     }
 
     /** Tira espaços sobrando; se for um setor da lista (sem ligar para maiúsculas), usa o nome da lista. */
-    private String setorNormal(String digitado) {
+    private static String setorNormal(String digitado, List<String> setores) {
         String s = limpo(digitado).replaceAll("\\s+", " ");
-        return opcoes.setores().stream().filter(o -> o.equalsIgnoreCase(s)).findFirst().orElse(s);
+        return setores.stream().filter(o -> o.equalsIgnoreCase(s)).findFirst().orElse(s);
     }
 
     private static String limpo(String s) {

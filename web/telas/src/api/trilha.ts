@@ -25,6 +25,7 @@ export const TIPOS_TRILHA: { valor: string; nome: string }[] = [
   { valor: 'calendario', nome: 'Calendário' },
   { valor: 'processo', nome: 'Processos' },
   { valor: 'anexo', nome: 'Anexos' },
+  { valor: 'cadastro', nome: 'Cadastros' },
 ]
 
 /** Os mais novos primeiro, de 100 em 100; antes = id do último já mostrado (próxima página). */

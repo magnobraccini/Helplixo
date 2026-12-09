@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ErroDaApi } from '../api/cliente'
 import { movimentarMaquina, type Maquina } from '../api/inventario'
 import { isoData, isoHora, lerDataHora, paraServidor } from '../util/datas'
-import { LOCAIS } from './regras'
+import { comAtual, useListas } from '../cadastros/useListas'
 
 type Props = {
   /** Nº Semin já escolhido (vindo da ficha); vazio na tela de busca. */
@@ -21,6 +21,7 @@ export function FormMovimentacao({ nSemin = '', tecnicos, agora, aoSalvar, aoCan
   })
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
+  const listas = useListas()
   const mudar = (parcial: Partial<typeof f>) => {
     setErros([])
     setF((x) => ({ ...x, ...parcial }))
@@ -64,7 +65,7 @@ export function FormMovimentacao({ nSemin = '', tecnicos, agora, aoSalvar, aoCan
           Foi para *
           <select value={f.destino} onChange={(e) => mudar({ destino: e.target.value })}>
             <option value="">Escolha o destino…</option>
-            {LOCAIS.map((x) => (
+            {comAtual(listas.locais, f.destino).map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>

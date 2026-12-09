@@ -1,6 +1,8 @@
 package helplixo.web.banco;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import helplixo.web.cadastro.Cadastro;
+import helplixo.web.cadastro.CadastroRepositorio;
 import helplixo.web.calendario.MarcacaoRepositorio;
 import helplixo.web.calendario.MarcacaoRepositorioMemoria;
 import helplixo.web.chamado.ChamadoRepositorio;
@@ -44,6 +46,8 @@ public class CargaInicial implements ApplicationRunner {
     private final ContatoRepositorio contatos;
     private final MarcacaoRepositorio marcacoes;
     private final ProcessoRepositorio processos;
+    private final CadastroRepositorio cadastros;
+    private final Resource arquivoOpcoes;
     private final Resource usuarios, arquivoChamados, arquivoMaquinas, arquivoMovimentacoes, arquivoContatos, arquivoMarcacoes;
     private final String raizProcessos;
 
@@ -55,7 +59,10 @@ public class CargaInicial implements ApplicationRunner {
                         @Value("${helplixo.dados.movimentacoes}") Resource arquivoMovimentacoes,
                         @Value("${helplixo.dados.contatos}") Resource arquivoContatos,
                         @Value("${helplixo.dados.marcacoes}") Resource arquivoMarcacoes,
-                        @Value("${helplixo.dados.processos}") String raizProcessos) {
+                        @Value("${helplixo.dados.processos}") String raizProcessos,
+                        CadastroRepositorio cadastros, @Value("${helplixo.dados.opcoes-chamado}") Resource arquivoOpcoes) {
+        this.cadastros = cadastros;
+        this.arquivoOpcoes = arquivoOpcoes;
         this.sql = sql;
         this.transacao = transacao;
         this.json = json;
@@ -111,6 +118,10 @@ public class CargaInicial implements ApplicationRunner {
         if (vazia("marcacao")) {
             new MarcacaoRepositorioMemoria(json, arquivoMarcacoes).todas().forEach(marcacoes::adicionar);
             log.info("Carga inicial: calendário de exemplo.");
+        }
+        if (vazia("cadastro")) {
+            Cadastro.padrao(json, arquivoOpcoes).forEach(cadastros::adicionar);
+            log.info("Carga inicial: listas de setores, problemas, áreas e ocorrências.");
         }
         if (vazia("pasta") && vazia("processo")) {
             ProcessoRepositorioMemoria exemplo = new ProcessoRepositorioMemoria(json, raizProcessos);

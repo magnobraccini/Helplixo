@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Chamado } from '../api/chamados'
 import { FormResultado } from '../chamados/FormResultado'
 import { formularioNovo, type DadosFormulario } from '../chamados/estado'
-import { SAUDE_OK, servidorFalso } from '../teste/servidorFalso'
+import { LISTAS_OK, SAUDE_OK, servidorFalso } from '../teste/servidorFalso'
 import { ListaMovimentacoes } from './ListaMovimentacoes'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -17,7 +17,7 @@ const LINHAS = [
 
 describe('aba Movimentações', () => {
   it('lista do período, abre a máquina e o chamado, e manda a busca ao servidor', async () => {
-    const { pedidos } = servidorFalso({ ...SAUDE_OK, 'GET /api/inventario/movimentacoes': () => ({ corpo: LINHAS }) })
+    const { pedidos } = servidorFalso({ ...SAUDE_OK, ...LISTAS_OK, 'GET /api/inventario/movimentacoes': () => ({ corpo: LINHAS }) })
     const aoAbrirMaquina = vi.fn()
     const aoAbrirChamado = vi.fn()
     render(<ListaMovimentacoes agora={Date.now()} aoAbrirMaquina={aoAbrirMaquina} aoAbrirChamado={aoAbrirChamado} />)
@@ -55,7 +55,7 @@ describe('movimentação junto do resultado', () => {
   })
 
   it('o Técnico marca, a máquina do chamado já vem, e tudo vai no mesmo pedido', async () => {
-    const { pedidos } = servidorFalso({ ...SAUDE_OK, 'POST /api/chamados/177455/resultado': () => ({ corpo: { chamado: ch, avisos: [] } }) })
+    const { pedidos } = servidorFalso({ ...SAUDE_OK, ...LISTAS_OK, 'POST /api/chamados/177455/resultado': () => ({ corpo: { chamado: ch, avisos: [] } }) })
     const inicial = { ...formularioNovo(ch, Date.now()), anotacao: 'Troquei a máquina.' }
     render(<Form podeMovimentar inicial={inicial} />)
 
@@ -72,7 +72,7 @@ describe('movimentação junto do resultado', () => {
   })
 
   it('sem marcar, não manda movimentação', async () => {
-    const { pedidos } = servidorFalso({ ...SAUDE_OK, 'POST /api/chamados/177455/resultado': () => ({ corpo: { chamado: ch, avisos: [] } }) })
+    const { pedidos } = servidorFalso({ ...SAUDE_OK, ...LISTAS_OK, 'POST /api/chamados/177455/resultado': () => ({ corpo: { chamado: ch, avisos: [] } }) })
     render(<Form podeMovimentar inicial={{ ...formularioNovo(ch, Date.now()), anotacao: 'Só olhei.' }} />)
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     await vi.waitFor(() => expect(pedidos.some((p) => p.metodo === 'POST')).toBe(true))

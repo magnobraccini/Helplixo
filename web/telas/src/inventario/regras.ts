@@ -1,18 +1,7 @@
 // Listas e cores do Inventário, copiadas da maquete e de web/docs/regras-de-negocio.md.
 import type { Cores } from '../chamados/regras'
 
-/** Setores da prefeitura (maquete: setores()). Provisório até existir o cadastro de setores no servidor. */
-export const SETORES = [
-  'Controle Interno - GABINETE',
-  'Gabinete - GABINETE',
-  'Tributação - SEFAZ',
-  'Recursos Humanos - SEAD',
-  'Protocolo - SEAD',
-  'Informática - SMED',
-  'Diretoria Obras - SEMOB',
-]
-/** Onde uma máquina pode estar: os setores, o depósito e a assistência. */
-export const LOCAIS = [...SETORES, 'Depósito da TI', 'Assistência técnica']
+// Setores e locais vêm do servidor (cadastros do Helplixo Admin): veja cadastros/useListas.ts.
 
 /** Iguais às do servidor (InventarioServico.TIPOS e MOTIVOS_BAIXA). */
 export const TIPOS = ['Computador', 'Notebook', 'Impressora', 'Monitor', 'Telefone IP', 'Nobreak', 'Outro']

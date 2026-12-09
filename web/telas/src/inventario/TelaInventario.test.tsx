@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { FichaMaquina, Maquina } from '../api/inventario'
 import { ProvedorEdicao } from '../edicao/ContextoEdicao'
-import { SAUDE_OK, servidorFalso } from '../teste/servidorFalso'
+import { LISTAS_OK, SAUDE_OK, servidorFalso } from '../teste/servidorFalso'
 
 function maquina(parcial: Partial<Maquina> = {}): Maquina {
   return {
@@ -40,7 +40,7 @@ const BUSCA = {
 
 function rotas(extra = {}) {
   return {
-    ...SAUDE_OK,
+    ...SAUDE_OK, ...LISTAS_OK,
     'GET /api/chamados': () => ({ corpo: [] }),
     'GET /api/calendario': () => ({ corpo: [] }),
     'GET /api/inventario/resumo': () => ({ corpo: { total: 14, porTipo: { Computador: 6, Impressora: 2 } } }),
