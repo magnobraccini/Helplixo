@@ -5,6 +5,7 @@ import { duracao, fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { FormResultado } from './FormResultado'
 import { HistoricoMaquina } from './HistoricoMaquina'
+import { PrazoDoChamado } from './PrazoDoChamado'
 import { ProcessosParecidos } from './ProcessosParecidos'
 import { CORES_STATUS, coresUrgencia } from './regras'
 
@@ -32,6 +33,8 @@ type Props = {
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
+  /** Pausa ou retomada do prazo: atualiza o chamado sem mexer no formulário da aba Resultado. */
+  aoMudarPrazo: (c: Chamado, mensagem: string) => void
   aoAbrirChamado: (numero: string) => void
   aoAbrirMaquina: (nSemin: string) => void
   tecnicos: string[]
@@ -95,6 +98,7 @@ export function FichaChamado(p: Props) {
                 </span>
               )}
             </div>
+            <PrazoDoChamado chamado={c} quem={p.quem} aoMudar={p.aoMudarPrazo} />
             <h2 className="ficha-problema">{c.problema}</h2>
             <p className="ficha-descricao">{c.descricao}</p>
             <dl className="propriedades">
@@ -176,7 +180,9 @@ export function FichaChamado(p: Props) {
         {p.aba === 'historico' && <HistoricoMaquina key={c.numero} numero={c.numero} nSemin={c.nSemin || null} aoAbrirChamado={p.aoAbrirChamado} />}
       </div>
 
-      {p.aba !== 'historico' && p.aoAbrirProcesso && <ProcessosParecidos texto={`${c.problema} ${c.descricao}`} aoAbrirProcesso={p.aoAbrirProcesso} />}
+      {p.aba !== 'historico' && p.aoAbrirProcesso && (
+        <ProcessosParecidos texto={`${c.problema} ${c.descricao}`} aoAbrirProcesso={p.aoAbrirProcesso} />
+      )}
     </>
   )
 }

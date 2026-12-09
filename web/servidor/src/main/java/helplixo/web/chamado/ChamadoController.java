@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
  * API de chamados.
  * GET /api/chamados?de=2026-11-01&ate=2026-11-30&status=Aberto
  * Sem datas, devolve os últimos 30 dias (como a tela abre).
+ * Todo chamado devolvido vem com o prazo calculado na hora (PrazoServico).
  */
 @RestController
 @RequestMapping("/api/chamados")
@@ -32,14 +33,16 @@ public class ChamadoController {
     private final ChamadoServico servico;
     private final RegistroChamadoServico registro;
     private final AtribuicaoChamadoServico atribuicao;
+    private final PrazoServico prazos;
     private final Clock relogio;
 
     public ChamadoController(ChamadoRepositorio repositorio, ChamadoServico servico, RegistroChamadoServico registro,
-                             AtribuicaoChamadoServico atribuicao, Clock relogio) {
+                             AtribuicaoChamadoServico atribuicao, PrazoServico prazos, Clock relogio) {
         this.repositorio = repositorio;
         this.servico = servico;
         this.registro = registro;
         this.atribuicao = atribuicao;
+        this.prazos = prazos;
         this.relogio = relogio;
     }
 
@@ -58,7 +61,7 @@ public class ChamadoController {
     public Chamado registrar(@RequestBody RegistroChamadoServico.PedidoRegistro pedido,
                              @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
                              @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
-        return registro.registrar(pedido, usuario, cargo);
+        return prazos.comPrazo(registro.registrar(pedido, usuario, cargo));
     }
 
     @GetMapping
@@ -79,26 +82,33 @@ public class ChamadoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         // "ate" inclui o dia inteiro
-        return repositorio.buscar(inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay(), filtro);
+        return prazos.comPrazo(repositorio.buscar(inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay(), filtro));
+    }
+
+    /** Para o sino: chamados que vencem em até 1 hora útil ou já venceram (os do técnico; todos, para o Chefe de TI). */
+    @GetMapping("/avisos-prazo")
+    public List<PrazoServico.AvisoPrazo> avisosDePrazo(
+            @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+            @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return prazos.avisos(usuario, cargo);
     }
 
     @GetMapping("/{numero}")
     public Chamado detalhe(@PathVariable String numero) {
+        return prazos.comPrazo(carregar(numero));
+    }
+
+    private Chamado carregar(String numero) {
         return repositorio.porNumero(numero)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chamado " + numero + " não encontrado."));
     }
 
-    /**
-     * O formulário único da aba Resultado: atualiza, fecha ou reabre conforme o status escolhido.
-     * Corpo: {"status": "Fechado", "anotacao": "...", "quando": "2026-11-26T10:30", "tecnico": "Magno"}
-     * Erro de regra: 422 com {"erros": [...]}.
-     */
     /** "Assumir chamado": quem assume vira o técnico e o chamado passa a Em andamento. Técnico e Chefe de TI. */
     @PostMapping("/{numero}/assumir")
     public Chamado assumir(@PathVariable String numero,
                            @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
                            @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
-        return repositorio.comTrava(numero, () -> atribuicao.assumir(detalhe(numero), usuario, cargo));
+        return prazos.comPrazo(repositorio.comTrava(numero, () -> atribuicao.assumir(carregar(numero), usuario, cargo)));
     }
 
     /** Escolhe ou troca o técnico (vazio = sem técnico). Corpo: {"tecnico": "Diego"}. Técnico e Chefe de TI. */
@@ -106,12 +116,34 @@ public class ChamadoController {
     public Chamado trocarTecnico(@PathVariable String numero, @RequestBody AtribuicaoChamadoServico.PedidoTecnico pedido,
                                  @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
                                  @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
-        return repositorio.comTrava(numero, () -> atribuicao.trocarTecnico(detalhe(numero), pedido, usuario, cargo));
+        return prazos.comPrazo(repositorio.comTrava(numero, () -> atribuicao.trocarTecnico(carregar(numero), pedido, usuario, cargo)));
     }
 
+    /** "Aguardando solicitante": pausa o prazo. Corpo: {"motivo": "..."}. Técnico do chamado ou Chefe de TI. */
+    @PostMapping("/{numero}/pausa")
+    public Chamado pausar(@PathVariable String numero, @RequestBody(required = false) PrazoServico.PedidoPausa pedido,
+                          @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                          @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return repositorio.comTrava(numero, () -> prazos.pausar(carregar(numero), pedido, usuario, cargo));
+    }
+
+    /** Tira a pausa: o prazo volta a contar. Técnico do chamado ou Chefe de TI. */
+    @PostMapping("/{numero}/retomar")
+    public Chamado retomar(@PathVariable String numero,
+                           @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                           @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        return repositorio.comTrava(numero, () -> prazos.retomar(carregar(numero), usuario, cargo));
+    }
+
+    /**
+     * O formulário único da aba Resultado: atualiza, fecha ou reabre conforme o status escolhido.
+     * Corpo: {"status": "Fechado", "anotacao": "...", "quando": "2026-11-26T10:30", "tecnico": "Magno"}
+     * Erro de regra: 422 com {"erros": [...]}.
+     */
     @PostMapping("/{numero}/resultado")
     public ChamadoServico.Resultado registrarResultado(@PathVariable String numero, @RequestBody ChamadoServico.PedidoResultado pedido) {
         // dentro da trava: quem chegou depois relê o chamado (ex.: o outro técnico acabou de fechar)
-        return repositorio.comTrava(numero, () -> servico.registrar(detalhe(numero), pedido));
+        ChamadoServico.Resultado r = repositorio.comTrava(numero, () -> servico.registrar(carregar(numero), pedido));
+        return new ChamadoServico.Resultado(prazos.comPrazo(r.chamado()), r.avisos());
     }
 }

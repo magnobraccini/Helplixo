@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { assumirChamado, buscarChamado, listarChamados, PODEM_ATRIBUIR, PODEM_REGISTRAR, trocarTecnico, type Chamado, type QuemRegistra } from '../api/chamados'
+import {
+  assumirChamado,
+  buscarChamado,
+  listarChamados,
+  PODEM_ATRIBUIR,
+  PODEM_REGISTRAR,
+  trocarTecnico,
+  type Chamado,
+  type QuemRegistra,
+} from '../api/chamados'
 import { ErroDaApi } from '../api/cliente'
 import { CabecalhoPagina } from '../leiaute/CabecalhoPagina'
 import { DIA, idade, inicioDoDia, instante, isoData } from '../util/datas'
@@ -63,9 +72,7 @@ export function TelaChamados(p: Props) {
     const seteDias = isoData(new Date(instante(`${hoje}T00:00:00`) - 7 * DIA))
     Promise.all([listarChamados(de, ate), listarChamados(seteDias, hoje)])
       .then(([lista, ultimos]) => ativo && setCarga({ chave, doPeriodo: lista, recentes: ultimos, erro: '' }))
-      .catch(
-        () => ativo && setCarga((c) => ({ ...c, chave, erro: 'Não foi possível carregar os chamados. Confira se o servidor está no ar.' })),
-      )
+      .catch(() => ativo && setCarga((c) => ({ ...c, chave, erro: 'Não foi possível carregar os chamados. Confira se o servidor está no ar.' })))
     return () => {
       ativo = false
     }
@@ -91,6 +98,12 @@ export function TelaChamados(p: Props) {
   }, [aberto])
 
   const chamado = aberto ? (detalhes[aberto] ?? doPeriodo.find((c) => c.numero === aberto) ?? null) : null
+
+  const atualizado = (c: Chamado, mensagem: string) => {
+    setDetalhes((d) => ({ ...d, [c.numero]: c }))
+    setCarga((k) => ({ ...k, doPeriodo: k.doPeriodo.map((x) => (x.numero === c.numero ? c : x)) }))
+    p.avisar(mensagem)
+  }
 
   const salvo = (c: Chamado, mensagem: string) => {
     setDetalhes((d) => ({ ...d, [c.numero]: c }))
@@ -174,6 +187,7 @@ export function TelaChamados(p: Props) {
           formulario={formulario}
           aoMudarFormulario={(d) => setFormularios((f) => ({ ...f, [chamado.numero]: d }))}
           aoSalvar={salvo}
+          aoMudarPrazo={atualizado}
           aoAbrirChamado={(n) => abrir(n, 'dados')}
           aoAbrirMaquina={p.aoAbrirMaquina}
           tecnicos={p.tecnicos}
@@ -210,7 +224,16 @@ export function TelaChamados(p: Props) {
         acaoNaBarra={
           podeRegistrar && (
             <button type="button" className="botao botao-principal botao-registrar" onClick={() => setRegistrando(true)} aria-expanded={registrando}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M12 5v14M5 12h14" />
               </svg>
               Registrar chamado
@@ -220,11 +243,24 @@ export function TelaChamados(p: Props) {
         antesDaLista={
           !podeRegistrar ? (
             <div role="note" className="nota-sem-permissao">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <rect x="4" y="11" width="16" height="10" rx="2" />
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
-              <span>Chamados novos são registrados pela triagem e pelos chefes de TI, a partir dos e-mails recebidos. Você pode assumir, atender e fechar chamados.</span>
+              <span>
+                Chamados novos são registrados pela triagem e pelos chefes de TI, a partir dos e-mails recebidos. Você pode assumir, atender e fechar
+                chamados.
+              </span>
             </div>
           ) : (
             registrando && (

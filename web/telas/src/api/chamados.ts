@@ -29,7 +29,25 @@ export type Chamado = {
   fechamento: Fechamento | null
   /** Quem registrou, "Nome (cargo)"; vazio nos chamados antigos. */
   registradoPor?: string | null
+  /** Calculado pelo servidor na hora (PrazoServico.java). */
+  prazo?: Prazo | null
 }
+
+export type SituacaoPrazo = 'no prazo' | 'vence logo' | 'atrasado' | 'pausado' | 'cumprido' | 'fora do prazo'
+
+/** Prazo (SLA) por urgência, em minutos de expediente (seg a sex, 8h às 14h, sem feriados). restante < 0 = atrasado. */
+export type Prazo = {
+  minutos: number
+  restante: number
+  /** Quando vence, se ninguém pausar (só enquanto corre). */
+  venceEm: string | null
+  situacao: SituacaoPrazo
+  /** A pausa "Aguardando solicitante" aberta. */
+  pausa: { desde: string; motivo: string; quem: string } | null
+}
+
+/** Aviso do sino: vence em até 1 hora útil ou já venceu. */
+export type AvisoPrazo = { numero: string; situacao: SituacaoPrazo; restante: number; texto: string }
 
 export type PedidoResultado = {
   status: StatusChamado
@@ -85,6 +103,17 @@ export const assumirChamado = (numero: string, quem: QuemRegistra) =>
 /** Escolhe ou troca o técnico ('' = sem técnico). */
 export const trocarTecnico = (numero: string, tecnico: string, quem: QuemRegistra) =>
   pedir<Chamado>(`/api/chamados/${encodeURIComponent(numero)}/tecnico`, { method: 'PUT', headers: comQuem(quem), body: JSON.stringify({ tecnico }) })
+
+/** "Aguardando solicitante": pausa o prazo. Técnico do chamado ou Chefe de TI. */
+export const pausarPrazo = (numero: string, motivo: string, quem: QuemRegistra) =>
+  pedir<Chamado>(`/api/chamados/${encodeURIComponent(numero)}/pausa`, { method: 'POST', headers: comQuem(quem), body: JSON.stringify({ motivo }) })
+
+/** Tira a pausa: o prazo volta a contar. */
+export const retomarPrazo = (numero: string, quem: QuemRegistra) =>
+  pedir<Chamado>(`/api/chamados/${encodeURIComponent(numero)}/retomar`, { method: 'POST', headers: comQuem(quem) })
+
+/** Para o sino: os chamados do técnico (todos, para o Chefe de TI) que vencem em até 1 hora útil ou já venceram. */
+export const listarAvisosDePrazo = (quem: QuemRegistra) => pedir<AvisoPrazo[]>('/api/chamados/avisos-prazo', { headers: comQuem(quem) })
 
 export const opcoesDoRegistro = () => pedir<FormularioRegistro>('/api/chamados/opcoes')
 

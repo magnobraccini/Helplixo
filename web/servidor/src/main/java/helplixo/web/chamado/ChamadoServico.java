@@ -32,9 +32,12 @@ public class ChamadoServico {
     private final InventarioServico inventario;
     private final Clock relogio;
     private final Transacao transacao;
+    private final PausaRepositorio pausas;
 
-    public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio, Transacao transacao) {
+    public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio, Transacao transacao,
+                          PausaRepositorio pausas) {
         this.transacao = transacao;
+        this.pausas = pausas;
         this.repositorio = repositorio;
         this.inventario = inventario;
         this.relogio = relogio;
@@ -126,6 +129,10 @@ public class ChamadoServico {
         InventarioServico.PedidoMovimentacao mover = movimentacao;
         transacao.executar(() -> {
             repositorio.salvar(gravar);
+            // fechar encerra a pausa "Aguardando solicitante", se houver (o prazo para de contar no fechamento)
+            if (gravar.status() == StatusChamado.FECHADO && atual.status() != StatusChamado.FECHADO) {
+                pausas.fechar(gravar.numero(), quando, "");
+            }
             if (mover != null) {
                 inventario.movimentar(pedido.movimentacao().nSemin().trim().toUpperCase(), mover);
             }

@@ -279,4 +279,22 @@ class BancoIntegracaoTest {
         // o mesmo nome com outras maiúsculas: o índice do banco também recusa
         assertThatThrownBy(() -> cadastros.adicionar(new Cadastro(Cadastro.SETOR, "almoxarifado - sead", true, 100))).isInstanceOf(RuntimeException.class);
     }
+
+    @Test
+    void pausaDoPrazoUmaAbertaPorChamado() {
+        var pausas = new helplixo.web.chamado.PausaRepositorioBanco(sql);
+        String numero = "177452";
+        assertThat(chamados.porNumero(numero)).isPresent();
+        var inicio = java.time.LocalDateTime.of(2026, 11, 26, 9, 0);
+        pausas.abrir(new helplixo.web.chamado.Pausa(numero, inicio, null, "Esperando o usuário.", "Diego", null));
+        assertThat(pausas.doChamado(numero)).singleElement().matches(helplixo.web.chamado.Pausa::aberta);
+        // o índice pausa_aberta_unica recusa a segunda pausa aberta
+        assertThatThrownBy(() -> pausas.abrir(new helplixo.web.chamado.Pausa(numero, inicio.plusHours(1), null, "De novo.", "Diego", null)))
+                .isInstanceOf(RuntimeException.class);
+        pausas.fechar(numero, inicio.plusHours(2), "Rafael");
+        assertThat(pausas.doChamado(numero)).singleElement().satisfies(p -> {
+            assertThat(p.aberta()).isFalse();
+            assertThat(p.quemRetomou()).isEqualTo("Rafael");
+        });
+    }
 }

@@ -80,6 +80,12 @@ A seguir:
     - Regras (**decididas por mim, a confirmar**): desativar, nunca apagar; sem renomear (cria-se o certo e desativa-se o errado); nome repetido recusado, sem ligar para maiúsculas (o banco também barra); setor no formato "Setor - Secretaria"; cada lista fica com pelo menos um item ativo. Setor digitado à mão no chamado continua aceito. Toda mudança vai para a trilha (assunto "Cadastros").
     - `GET /api/cadastros` (listas ativas, para todas as telas); `GET/POST /api/admin/cadastros`, `POST .../desativar` e `.../reativar` (só administrador). O registro de chamado passou a usar as listas ativas.
     - 158 testes (13 de banco, pulados sem o Docker).
+30. ✅ **Prazo (SLA) por urgência** (09/12/2026; `PROJECAO.md`, fase 1, item 4; regras aprovadas pelo usuário). O prazo é calculado na hora, não é gravado: `PrazoServico` + `Expediente` (seg a sex, 8h às 14h, sem os feriados do Calendário). Todo chamado devolvido pela API vem com `prazo` (minutos, restante, venceEm, situacao, pausa).
+    - Prazos para fechar: Urgente 2 h, Alta 4 h, Normal 2 dias úteis (12 h), Baixa 5 dias úteis (30 h); urgência desconhecida conta como Normal. "vence logo" = falta 1 hora útil ou menos. Fechado: "cumprido" ou "fora do prazo" (para o painel, item 5).
+    - Pausa "Aguardando solicitante": marca, não status. Tabela `pausa_chamado` (migração `V8__prazo_e_pausa.sql`, uma pausa aberta por chamado). `POST /api/chamados/{n}/pausa` (com motivo) e `/retomar`: técnico do chamado ou Chefe de TI; as duas vão para o andamento. Fechar encerra a pausa.
+    - Sino: `GET /api/chamados/avisos-prazo` (os do técnico; todos, para o Chefe de TI; pausados e não computáveis ficam fora).
+    - As cores do tempo de espera (coluna Min.) continuam como eram; o prazo é uma informação a mais.
+    - 168 testes (14 de banco, pulados sem o Docker).
 
 Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste (feito: item 19).
 
@@ -131,6 +137,7 @@ Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, i
 24. ✅ **Setor - Secretaria com digitação** (09/12/2026): no registro do chamado, o campo virou texto com sugestões da lista (como o Contato); dá para escolher ou digitar. Continua vindo da máquina quando ela tem setor. 155 testes passando.
 25. ✅ **Trilha de auditoria no Helplixo Admin** (09/12/2026): abas "Logins" e "Trilha de auditoria" (`admin/TrilhaAuditoria.tsx`). Tabela com quando, quem (e cargo), o que fez (e o assunto), em quê e detalhe; busca por texto, filtro por assunto e "Mostrar mais antigos". Conferido no navegador com o servidor no ar. 157 testes passando.
 26. ✅ **Cadastros no Helplixo Admin** (09/12/2026): aba "Cadastros" (`admin/Cadastros.tsx`), com uma pílula por lista, a contagem de itens ativos, "Adicionar", "Desativar" / "Reativar" e "Mostrar desativados". As listas fixas `SETORES` e `LOCAIS` saíram das telas: contato interno, ficha e movimentação da máquina e o fechamento do chamado leem do servidor (`cadastros/useListas.ts`). Um valor que não está mais na lista (setor desativado, local antigo) continua como opção na ficha, para não se perder ao salvar. Conferido no navegador com o servidor no ar. 159 testes passando.
+27. ✅ **Prazo (SLA) nos chamados** (09/12/2026): coluna "Prazo" na lista (antes de "Min."), com "vence em 3h" verde, "vence em 40 min" âmbar, "atrasado 2 dias úteis" vermelho, "pausado" cinza; acima de um expediente mostra o dia e a hora em que vence ("vence 01/12 às 11:38"). Na ficha, `PrazoDoChamado.tsx`: o prazo, a pausa aberta e os botões "Aguardando solicitante" (pede o motivo) e "Retomar prazo", só para o técnico do chamado e o Chefe de TI. O sino (`App.tsx`) mostra os avisos de prazo do Técnico e do Chefe de TI; clicar abre o chamado. Durações em tempo de expediente: a partir de 6 h, em dias úteis. Conferido no navegador com o servidor no ar. 165 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 

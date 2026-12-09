@@ -277,3 +277,10 @@
 .parecido:hover, .parecido:focus-visible { background: var(--menu-ativo); }
 .parecido-titulo { font-size: 14px; font-weight: 500; }
 .parecido-dica { font-size: 12px; color: var(--c-677085); }
+
+/* Prazo (SLA) na lista e na ficha */
+.col-prazo { font-weight: 600; font-size: 12px; }
+.prazo-chamado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 13px; }
+.prazo-rotulo { font-weight: 700; }
+.prazo-pausa { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.prazo-pausa input { flex: 1 1 260px; min-width: 0; }

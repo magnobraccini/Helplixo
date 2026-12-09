@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Chamado, StatusChamado } from './api/chamados'
+import { listarAvisosDePrazo, type AvisoPrazo, type Chamado, type StatusChamado } from './api/chamados'
 import { buscarSaude } from './api/saude'
 import { FILTRO_INICIAL, type Filtro } from './chamados/estado'
 import type { AbaChamado } from './chamados/FichaChamado'
@@ -91,7 +91,28 @@ function App({ usuario, aoSair }: Props = {}) {
       ativo = false
     }
   }, [agora, recargaLembretes])
-  const notificacoes: Notificacao[] = lembretes.map((l) => ({ id: `${l.id}-${l.inicio}`, texto: l.texto, quando: faltaTexto(l.faltaMinutos) }))
+  // Prazo dos chamados: o técnico vê os dele; o Chefe de TI, todos. Também confere a cada minuto.
+  const [avisosPrazo, setAvisosPrazo] = useState<AvisoPrazo[]>([])
+  const avisaPrazo = !!usuario && (perfil === 'Técnico' || perfil === 'Chefe de TI')
+  useEffect(() => {
+    if (!avisaPrazo) return
+    let ativo = true
+    listarAvisosDePrazo({ usuario: eu, cargo: perfil })
+      .then((l) => ativo && setAvisosPrazo(l))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [agora, avisaPrazo, eu, perfil])
+  const notificacoes: Notificacao[] = [
+    ...(avisaPrazo ? avisosPrazo : []).map((a) => ({
+      id: `prazo-${a.numero}-${a.situacao}`,
+      texto: a.texto,
+      quando: a.situacao === 'atrasado' ? 'prazo vencido' : 'vence logo',
+      chamado: a.numero,
+    })),
+    ...lembretes.map((l) => ({ id: `${l.id}-${l.inicio}`, texto: l.texto, quando: faltaTexto(l.faltaMinutos) })),
+  ]
 
   // Confere uma vez se o servidor está no ar; se não estiver, a página avisa.
   useEffect(() => {
@@ -146,16 +167,38 @@ function App({ usuario, aoSair }: Props = {}) {
 
   const visitarChamado = useCallback((c: Chamado) => {
     setRecentes(
-      registrarRecente({ tipo: 'chamado', id: c.numero, titulo: `Chamado ${c.numero} · ${c.problema}`, local: `Chamados · ${c.setor}`, quando: Date.now() }),
+      registrarRecente({
+        tipo: 'chamado',
+        id: c.numero,
+        titulo: `Chamado ${c.numero} · ${c.problema}`,
+        local: `Chamados · ${c.setor}`,
+        quando: Date.now(),
+      }),
     )
   }, [])
 
   const visitarMaquina = useCallback((m: Maquina) => {
-    setRecentes(registrarRecente({ tipo: 'maquina', id: m.nSemin, titulo: `${m.nSemin} · ${m.tipo} ${m.modelo}`, local: `Inventário · ${m.local}`, quando: Date.now() }))
+    setRecentes(
+      registrarRecente({
+        tipo: 'maquina',
+        id: m.nSemin,
+        titulo: `${m.nSemin} · ${m.tipo} ${m.modelo}`,
+        local: `Inventário · ${m.local}`,
+        quando: Date.now(),
+      }),
+    )
   }, [])
 
   const visitarProcesso = useCallback((d: DetalheProcesso) => {
-    setRecentes(registrarRecente({ tipo: 'processo', id: d.processo.id, titulo: d.processo.titulo, local: d.caminho.join(' › ') || 'Processos', quando: Date.now() }))
+    setRecentes(
+      registrarRecente({
+        tipo: 'processo',
+        id: d.processo.id,
+        titulo: d.processo.titulo,
+        local: d.caminho.join(' › ') || 'Processos',
+        quando: Date.now(),
+      }),
+    )
   }, [])
 
   const abrirProcesso = (id: string) => {
@@ -197,7 +240,7 @@ function App({ usuario, aoSair }: Props = {}) {
           perfil={perfil}
           editando={edicao.ligado}
           notificacoes={notificacoes}
-          aoAbrirNotificacao={() => setSecao('calendario')}
+          aoAbrirNotificacao={(n) => (n.chamado ? abrirChamado(n.chamado) : setSecao('calendario'))}
         />
         <Capa cena={def.cena} tema={tema.efetivo} />
 

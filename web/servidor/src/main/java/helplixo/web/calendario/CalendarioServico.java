@@ -16,8 +16,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -96,13 +99,30 @@ public class CalendarioServico {
         return lista;
     }
 
+    /**
+     * Os feriados (os nacionais fixos + as marcações do tipo Feriado), para o prazo dos chamados.
+     * Lê as marcações uma vez; a resposta de cada dia fica guardada enquanto o teste for usado.
+     */
+    public Predicate<LocalDate> feriados() {
+        List<Marcacao> lista = new ArrayList<>(feriadosFixos());
+        marcacoes.todas().stream().filter(m -> "Feriado".equals(m.tipo())).forEach(lista::add);
+        Map<LocalDate, Boolean> visto = new HashMap<>();
+        return dia -> visto.computeIfAbsent(dia, d -> lista.stream().anyMatch(m -> m.caiEm(d)));
+    }
+
+    private static List<Marcacao> feriadosFixos() {
+        List<Marcacao> lista = new ArrayList<>();
+        for (String[] f : FERIADOS) {
+            lista.add(new Marcacao("feriado-" + f[0], f[1], "Feriado", LocalDate.parse("2000-" + f[0]), null, null, null,
+                    "anual", null, "", null, null, null, false, true));
+        }
+        return lista;
+    }
+
     /** As marcações lançadas + as automáticas (feriados, contratos e garantias). */
     List<Marcacao> todas() {
         List<Marcacao> todas = new ArrayList<>(marcacoes.todas());
-        for (String[] f : FERIADOS) {
-            todas.add(new Marcacao("feriado-" + f[0], f[1], "Feriado", LocalDate.parse("2000-" + f[0]), null, null, null,
-                    "anual", null, "", null, null, null, false, true));
-        }
+        todas.addAll(feriadosFixos());
         contatos.externos().forEach(c -> todas.add(new Marcacao("contrato-" + c.empresa(), "Vence contrato " + c.empresa(), "Contrato",
                 c.vence(), null, null, null, "", null, "", "Contrato " + (c.contrato() == null ? "" : c.contrato()), null, null, false, true)));
         LocalDate limite = LocalDate.now(relogio).minusDays(30);
