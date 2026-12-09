@@ -84,7 +84,17 @@ describe('registrar chamado', () => {
 
     await userEvent.click(within(form).getByLabelText(/Sem máquina/))
     expect(within(form).getByLabelText(/Nº Semin/)).toBeDisabled()
-    expect(within(form).getByText('Chamado sem máquina: escolha o setor à mão.')).toBeInTheDocument()
+    expect(within(form).getByText('Chamado sem máquina: escolha ou digite o setor.')).toBeInTheDocument()
+  })
+
+  it('sem máquina, o setor pode ser digitado à mão', async () => {
+    servidorFalso(rotas())
+    const form = abrirForm()
+    await within(form).findByText('177458')
+    await userEvent.click(within(form).getByLabelText(/Sem máquina/))
+    const setor = within(form).getByLabelText(/^Setor - Secretaria/)
+    await userEvent.type(setor, 'Almoxarifado - SEAD')
+    expect(setor).toHaveValue('Almoxarifado - SEAD')
   })
 
   it('o Chefe de TI escolhe o técnico; os erros do servidor aparecem na lista', async () => {

@@ -147,12 +147,30 @@ class ChamadoRegistroTest {
                 .andExpect(jsonPath("$.erros", hasSize(7)))
                 .andExpect(jsonPath("$.erros", hasItems(
                         "Informe o Nº Semin da máquina ou marque “Sem máquina”.",
-                        "Escolha o setor - secretaria.",
+                        "Escolha ou digite o setor - secretaria.",
                         "Informe o contato que pediu.",
                         "Escolha o problema.",
                         "Escreva a descrição do pedido.",
                         "O e-mail parece incompleto.",
                         "A urgência Para ontem não está na lista.")));
+    }
+
+    @Test
+    void setorDigitadoAMao() throws Exception {
+        Map<String, Object> p = pedidoValido();
+        p.put("setor", "  Almoxarifado   Central - SEAD ");
+        registrar(p, "Lúcia", "Triagem")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.setor", is("Almoxarifado Central - SEAD")));
+        // Igual a um da lista com outras maiúsculas: fica a grafia da lista.
+        p.put("setor", "protocolo - sead");
+        registrar(p, "Lúcia", "Triagem")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.setor", is("Protocolo - SEAD")));
+        p.put("setor", "x".repeat(201));
+        registrar(p, "Lúcia", "Triagem")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros", hasItem(containsString("O setor passa do limite"))));
     }
 
     @Test

@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
  * Registro de chamado novo (regras em web/docs/regras-de-negocio.md, "Registro", e na maquete, validarChamado).
  * - Só Triagem e Chefe de TI registram; a Triagem não escolhe técnico.
  * - Nº Semin obrigatório, a não ser "Sem máquina"; a máquina existe e não está baixada.
- * - Setor, contato, problema e descrição obrigatórios. O chamado nasce Aberto, com o próximo número.
+ * - Setor (da lista ou digitado), contato, problema e descrição obrigatórios. O chamado nasce Aberto, com o próximo número.
  */
 @Service
 public class RegistroChamadoServico {
@@ -86,9 +86,10 @@ public class RegistroChamadoServico {
                 }
             }
         }
-        String setor = limpo(p.setor());
-        if (setor.isEmpty()) erros.add("Escolha o setor - secretaria.");
-        else if (!opcoes.setores().contains(setor)) erros.add("O setor " + setor + " não está na lista.");
+        // Setor: escolhido na lista ou digitado à mão (são muitos). Se bater com a lista, fica a grafia dela.
+        String setor = setorNormal(p.setor());
+        if (setor.isEmpty()) erros.add("Escolha ou digite o setor - secretaria.");
+        Limites.conferir(erros, setor, Limites.CURTO, "O setor");
         String contato = limpo(p.contato());
         if (contato.isEmpty()) erros.add("Informe o contato que pediu.");
         String problema = limpo(p.problema());
@@ -119,6 +120,12 @@ public class RegistroChamadoServico {
         return chamados.adicionar(numero -> new Chamado(numero, maquina, setor, contato, email.isEmpty() ? null : email, problema, descricao,
                 observacao.isEmpty() ? null : observacao, tecnico.isEmpty() ? null : tecnico, area, StatusChamado.ABERTO, urgencia,
                 ocorrencia, p.naoComputavel(), agora, List.of(), null, quem));
+    }
+
+    /** Tira espaços sobrando; se for um setor da lista (sem ligar para maiúsculas), usa o nome da lista. */
+    private String setorNormal(String digitado) {
+        String s = limpo(digitado).replaceAll("\\s+", " ");
+        return opcoes.setores().stream().filter(o -> o.equalsIgnoreCase(s)).findFirst().orElse(s);
     }
 
     private static String limpo(String s) {

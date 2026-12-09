@@ -69,7 +69,7 @@ export function FormRegistro({ quem, podeEscolherTecnico, tecnicos, agora, aoReg
   const exata = atual.find((m) => m.nSemin.toUpperCase() === cod)
   const sugestoes = cod.length >= 2 && !exata ? atual.filter((m) => m.situacao !== 'Baixada').slice(0, 6) : []
   const dica = form.semMaquina
-    ? { texto: 'Chamado sem máquina: escolha o setor à mão.', classe: '' }
+    ? { texto: 'Chamado sem máquina: escolha ou digite o setor.', classe: '' }
     : !cod
       ? { texto: 'Digite o Nº Semin da etiqueta.', classe: '' }
       : exata
@@ -170,16 +170,21 @@ export function FormRegistro({ quem, podeEscolherTecnico, tecnicos, agora, aoReg
         </div>
         <label className="campo">
           Setor - Secretaria *
-          <select value={form.setor} onChange={(e) => mudar({ setor: e.target.value })}>
-            <option value="">Escolha o setor…</option>
-            {op?.setores.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <span className="nota-campo">Vem da máquina; escolha à mão quando for “sem máquina”.</span>
+          <input
+            type="text"
+            list="lista-setores"
+            maxLength={200}
+            value={form.setor}
+            onChange={(e) => mudar({ setor: e.target.value })}
+            placeholder="Digite ou escolha o setor"
+          />
+          <span className="nota-campo">Vem da máquina; sem máquina, escolha na lista ou digite o setor.</span>
         </label>
+        <datalist id="lista-setores">
+          {op?.setores.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
       </div>
 
       <div className="grade-campos">
