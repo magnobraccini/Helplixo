@@ -3,7 +3,7 @@ import type { Chamado } from '../api/chamados'
 import { fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { Filtro, FiltroStatus } from './estado'
 import { baixarArquivo, csvDosChamados, nomeDoCsv } from './documentos'
-import { CORES_STATUS, PERIODOS, minutosDoChamado, reincidencias, rotuloPrazo, secretariaDe, type Periodo } from './regras'
+import { CORES_STATUS, PERIODOS, minutosDoChamado, reincidencias, secretariaDe, type Periodo } from './regras'
 
 const ABAS_STATUS: { chave: FiltroStatus; nome: string }[] = [
   { chave: 'Aberto', nome: 'Abertos' },
@@ -179,7 +179,6 @@ export function ListaChamados(p: Props) {
               <th>Status</th>
               <th>Data</th>
               <th>Hora</th>
-              <th title="Prazo para fechar, pela urgência, contando só o expediente (seg a sex, 8h às 14h)">Prazo</th>
               <th className="col-min" title="Minutos de espera (abertos) ou de atendimento (fechados)">
                 Min.
               </th>
@@ -192,7 +191,6 @@ export function ListaChamados(p: Props) {
             {visiveis.map((c) => {
               const aberto = !!expandidos[c.numero]
               const min = minutosDoChamado(c, p.agora)
-              const prazo = rotuloPrazo(c.prazo, c.urgencia)
               const reinc = reincidencias(c, p.recentes, p.agora)
               const ultima = c.andamento.at(-1)
               const abertoEm = instante(c.abertoEm)
@@ -201,12 +199,7 @@ export function ListaChamados(p: Props) {
                 <Fragment key={c.numero}>
                   <tr className="linha-chamado" onClick={() => alternar(c.numero)} title={`Mostrar ou esconder a descrição do chamado ${c.numero}`}>
                     <td className="col-sel" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Selecionar chamado ${c.numero}`}
-                        checked={marcados.has(c.numero)}
-                        onChange={() => marcar(c.numero)}
-                      />
+                      <input type="checkbox" aria-label={`Selecionar chamado ${c.numero}`} checked={marcados.has(c.numero)} onChange={() => marcar(c.numero)} />
                     </td>
                     <td className="nowrap">
                       <button
@@ -232,12 +225,7 @@ export function ListaChamados(p: Props) {
                     </td>
                     <td className="nowrap" onClick={(e) => e.stopPropagation()}>
                       {c.nSemin ? (
-                        <button
-                          type="button"
-                          className="link-semin"
-                          title={`Abrir a ficha de ${c.nSemin}`}
-                          onClick={() => p.aoAbrirMaquina(c.nSemin!)}
-                        >
+                        <button type="button" className="link-semin" title={`Abrir a ficha de ${c.nSemin}`} onClick={() => p.aoAbrirMaquina(c.nSemin!)}>
                           {c.nSemin}
                         </button>
                       ) : (
@@ -282,9 +270,6 @@ export function ListaChamados(p: Props) {
                     </td>
                     <td className="nowrap apagado">{fmtData(abertoEm)}</td>
                     <td className="nowrap apagado">{isoHora(new Date(abertoEm))}</td>
-                    <td className="nowrap col-prazo" style={{ color: prazo?.cor }} title={prazo?.titulo}>
-                      {prazo?.texto ?? '—'}
-                    </td>
                     <td className="col-min" style={{ color: min.cor }} title={min.rotulo}>
                       {min.minutos}
                     </td>
@@ -299,7 +284,7 @@ export function ListaChamados(p: Props) {
                   </tr>
                   {aberto && (
                     <tr className="linha-descricao">
-                      <td colSpan={13}>
+                      <td colSpan={12}>
                         <div className="descricao-cartao">
                           <p className="descricao-texto">{c.descricao}</p>
                           {c.observacao && <p className="descricao-obs">Observação: {c.observacao}</p>}
@@ -320,9 +305,8 @@ export function ListaChamados(p: Props) {
         {!p.carregando && visiveis.length === 0 && <p className="lista-vazia">Nenhum chamado com esses filtros neste período.</p>}
       </div>
       <p className="legenda">
-        Min.: tempo de espera dos chamados abertos (verde até 2 h, amarelo até 3 h, vermelho acima). Em andamento fica em azul: já está com alguém e
-        não conta atraso. Fechados mostram o tempo de atendimento. Prazo: tempo para fechar pela urgência, contando só o expediente (Urgente 2 h, Alta
-        4 h, Normal 2 dias úteis, Baixa 5 dias úteis); "pausado" = aguardando o solicitante.
+        Min.: tempo de espera dos chamados abertos (verde até 2 h, amarelo até 3 h, vermelho acima). Em andamento fica em azul: já está com alguém e não
+        conta atraso. Fechados mostram o tempo de atendimento.
       </p>
     </>
   )

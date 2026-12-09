@@ -51,6 +51,12 @@ class PrazoTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    ResultadoPrazoRepositorio resultados;
+
+    @Autowired
+    PrazoServico prazos;
+
     private static final Predicate<LocalDate> SEM_FERIADO = d -> false;
 
     private ResultActions como(MockHttpServletRequestBuilder r, String usuario, String cargo) throws Exception {
@@ -167,6 +173,30 @@ class PrazoTest {
         como(post("/api/chamados/177448/retomar"), "Diego", "Técnico")
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.erros[0]", is("O prazo deste chamado não está pausado.")));
+    }
+
+    @Test
+    void fecharGravaOResultadoEReabrirApaga() throws Exception {
+        assertThat(resultados.todos()).extracting(ResultadoPrazo::numero).doesNotContain("177448");
+        mvc.perform(post("/api/chamados/177448/resultado").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Fechado\",\"anotacao\":\"Ramal trocado e testado.\",\"quando\":\"2026-11-26T09:55\",\"tecnico\":\"Diego\"}"))
+                .andExpect(status().isOk());
+        // Baixa (30 h); de 24/11 11h38 a 26/11 9h55: 2h22 + 6h + 1h55 = 617 min usados
+        assertThat(resultados.todos()).filteredOn(r -> r.numero().equals("177448")).singleElement().satisfies(r -> {
+            assertThat(r.urgencia()).isEqualTo("Baixa");
+            assertThat(r.prazoMinutos()).isEqualTo(1800);
+            assertThat(r.usadosMinutos()).isEqualTo(617);
+            assertThat(r.noPrazo()).isTrue();
+            assertThat(r.fechadoEm()).isEqualTo(LocalDateTime.of(2026, 11, 26, 9, 55));
+        });
+        // fechado sem resultado (ex.: antes desta versão): a subida completa
+        resultados.apagar("177448");
+        prazos.completarResultados();
+        assertThat(resultados.todos()).extracting(ResultadoPrazo::numero).contains("177448");
+        mvc.perform(post("/api/chamados/177448/resultado").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Em andamento\",\"anotacao\":\"Voltou a falhar.\",\"quando\":\"2026-11-26T09:58\",\"tecnico\":\"Diego\"}"))
+                .andExpect(status().isOk());
+        assertThat(resultados.todos()).extracting(ResultadoPrazo::numero).doesNotContain("177448");
     }
 
     @Test

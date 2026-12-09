@@ -297,4 +297,16 @@ class BancoIntegracaoTest {
             assertThat(p.quemRetomou()).isEqualTo("Rafael");
         });
     }
+
+    @Test
+    void resultadoDoPrazoGravaSubstituiEApaga() {
+        var resultados = new helplixo.web.chamado.ResultadoPrazoRepositorioBanco(sql);
+        var fechado = java.time.LocalDateTime.of(2026, 11, 26, 9, 55);
+        resultados.gravar(new helplixo.web.chamado.ResultadoPrazo("177452", "Urgente", 120, 480, false, fechado));
+        resultados.gravar(new helplixo.web.chamado.ResultadoPrazo("177452", "Urgente", 120, 100, true, fechado));
+        assertThat(resultados.todos()).filteredOn(r -> r.numero().equals("177452")).singleElement()
+                .satisfies(r -> assertThat(r.noPrazo()).isTrue());
+        resultados.apagar("177452");
+        assertThat(resultados.todos()).extracting(helplixo.web.chamado.ResultadoPrazo::numero).doesNotContain("177452");
+    }
 }

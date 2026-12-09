@@ -13,7 +13,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.Set;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +29,8 @@ import org.springframework.stereotype.Service;
  * - "Aguardando solicitante" pausa o relógio. Pausa e retoma: o técnico do chamado ou o Chefe de TI, com motivo; vai para o andamento.
  *   Fechar o chamado encerra a pausa (ChamadoServico).
  * - "vence logo" = falta 1 hora útil ou menos. O sino avisa o técnico do chamado e o Chefe de TI.
+ * - Ao fechar, o resultado (minutos usados, no prazo ou não) é gravado em prazo_resultado, para consultas posteriores
+ *   direto no banco; reabrir apaga. Na subida, os fechados que ainda não têm resultado são completados.
  */
 @Service
 public class PrazoServico {
@@ -40,9 +47,12 @@ public class PrazoServico {
     private final CalendarioServico calendario;
     private final Transacao transacao;
     private final Clock relogio;
+    private final ResultadoPrazoRepositorio resultados;
+    private static final Logger LOG = LoggerFactory.getLogger(PrazoServico.class);
 
     public PrazoServico(ChamadoRepositorio chamados, PausaRepositorio pausas, CalendarioServico calendario, Transacao transacao,
-                        Clock relogio) {
+                        Clock relogio, ResultadoPrazoRepositorio resultados) {
+        this.resultados = resultados;
         this.chamados = chamados;
         this.pausas = pausas;
         this.calendario = calendario;
@@ -98,6 +108,41 @@ public class PrazoServico {
         }
         String situacao = restante <= AVISO_MINUTOS ? "vence logo" : "no prazo";
         return new Prazo(total, restante, Expediente.somar(agora, restante, feriados), situacao, null);
+    }
+
+    // ---------- resultado gravado no fechamento ----------
+
+    /** Chamado acabou de fechar: grava o resultado do prazo (chamado dentro da transação do fechamento). */
+    void gravarResultado(Chamado fechado) {
+        resultados.gravar(resultado(fechado, pausas.doChamado(fechado.numero()), calendario.feriados()));
+    }
+
+    /** Chamado reaberto: o resultado deixa de valer até fechar de novo. */
+    void apagarResultado(String numero) {
+        resultados.apagar(numero);
+    }
+
+    private ResultadoPrazo resultado(Chamado c, List<Pausa> pausasDoChamado, Predicate<LocalDate> feriados) {
+        Prazo p = calcular(c, pausasDoChamado, feriados, agora());
+        return new ResultadoPrazo(c.numero(), c.urgencia(), p.minutos(), p.minutos() - p.restante(), p.restante() >= 0, c.fechamento().em());
+    }
+
+    /** Na subida: completa os chamados fechados que ainda não têm resultado (ex.: fechados antes desta versão). */
+    @EventListener(ApplicationReadyEvent.class)
+    public void completarResultados() {
+        try {
+            Set<String> feitos = resultados.todos().stream().map(ResultadoPrazo::numero).collect(Collectors.toSet());
+            List<Chamado> faltam = chamados.buscar(LocalDateTime.of(2000, 1, 1, 0, 0), agora().plusDays(1), StatusChamado.FECHADO).stream()
+                    .filter(c -> c.fechamento() != null && !feitos.contains(c.numero())).toList();
+            if (faltam.isEmpty()) return;
+            Map<String, List<Pausa>> porChamado = pausas.todas().stream().collect(Collectors.groupingBy(Pausa::numero));
+            Predicate<LocalDate> feriados = calendario.feriados();
+            faltam.forEach(c -> resultados.gravar(resultado(c, porChamado.getOrDefault(c.numero(), List.of()), feriados)));
+            LOG.info("Prazo: resultado gravado para {} chamado(s) fechado(s) que ainda não tinham.", faltam.size());
+        } catch (RuntimeException e) {
+            // não impede o sistema de subir; tenta de novo na próxima subida
+            LOG.error("Não consegui completar os resultados do prazo.", e);
+        }
     }
 
     // ---------- pausar e retomar ----------
