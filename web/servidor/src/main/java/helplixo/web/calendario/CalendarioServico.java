@@ -1,5 +1,7 @@
 package helplixo.web.calendario;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.Cargos;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.contato.ContatoRepositorio;
@@ -10,6 +12,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,9 +47,12 @@ public class CalendarioServico {
     private final MaquinaRepositorio maquinas;
     private final EdicaoServico edicao;
     private final Clock relogio;
+    private static final DateTimeFormatter DIA_TRILHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final Trilha trilha;
 
     public CalendarioServico(MarcacaoRepositorio marcacoes, ContatoRepositorio contatos, MaquinaRepositorio maquinas, EdicaoServico edicao,
-                             Clock relogio) {
+                             Clock relogio, Trilha trilha) {
+        this.trilha = trilha;
         this.marcacoes = marcacoes;
         this.contatos = contatos;
         this.maquinas = maquinas;
@@ -143,6 +149,7 @@ public class CalendarioServico {
                 usuario == null || usuario.isBlank() ? "não identificado" : usuario.trim(), Cargos.existe(cargo) ? cargo : null,
                 p.urgente(), false);
         marcacoes.adicionar(m);
+        trilha.registrar(Evento.CALENDARIO, "marcou", m.titulo(), Trilha.juntar(m.tipo(), "dia " + m.inicio().format(DIA_TRILHA)));
         List<String> avisos = new ArrayList<>();
         LocalTime h = p.horaInicio();
         if (h != null && (h.isBefore(LocalTime.of(8, 0)) || !h.isBefore(LocalTime.of(14, 0)))) {
@@ -161,6 +168,7 @@ public class CalendarioServico {
             throw new RegraVioladaException(List.of("Só o autor ou um cargo acima dele no mesmo setor pode remover esta marcação."));
         }
         marcacoes.remover(id);
+        trilha.registrar(Evento.CALENDARIO, "removeu a marcação", m.titulo(), Trilha.juntar(m.tipo(), "dia " + m.inicio().format(DIA_TRILHA), "marcada por " + m.autor()));
     }
 
     // ---------- lembretes ----------

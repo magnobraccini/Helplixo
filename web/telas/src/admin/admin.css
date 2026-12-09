@@ -28,3 +28,8 @@
   font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 0.06em;
 }
 .admin-alerta { margin: 0; font-size: 13px; color: var(--c-8a2a27); }
+.admin-abas { margin-top: 4px; }
+.admin-quando { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin-tipo { color: var(--c-677085); }
+.admin-detalhe { max-width: 360px; overflow-wrap: anywhere; font-size: 13px; color: var(--c-4a5263); }
+.admin-mais { align-self: center; }

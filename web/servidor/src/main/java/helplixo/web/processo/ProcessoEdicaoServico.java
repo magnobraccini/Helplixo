@@ -1,5 +1,7 @@
 package helplixo.web.processo;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.arquivo.ConferenciaDeArquivo;
 import java.time.Clock;
@@ -38,11 +40,13 @@ public class ProcessoEdicaoServico {
     private final Clock relogio;
     private final AnexoRepositorio anexos;
     private final long maximoArquivo, maximoProcesso;
+    private final Trilha trilha;
 
     /** maximo-mb e maximo-processo-mb só diminuem os limites acima (demonstração na nuvem, com pouco espaço). 0 = valem os normais. */
     public ProcessoEdicaoServico(ProcessoRepositorio repositorio, AnexoRepositorio anexos, Clock relogio,
                                  @Value("${helplixo.anexos.maximo-mb:0}") long maximoMb,
-                                 @Value("${helplixo.anexos.maximo-processo-mb:0}") long maximoProcessoMb) {
+                                 @Value("${helplixo.anexos.maximo-processo-mb:0}") long maximoProcessoMb, Trilha trilha) {
+        this.trilha = trilha;
         this.maximoArquivo = maximoMb > 0 ? maximoMb * MB : Long.MAX_VALUE;
         this.maximoProcesso = maximoProcessoMb > 0 ? Math.min(maximoProcessoMb * MB, LIMITE_TOTAL) : LIMITE_TOTAL;
         this.repositorio = repositorio;
@@ -64,6 +68,7 @@ public class ProcessoEdicaoServico {
         int ordem = (int) repositorio.pastas().stream().filter(x -> Objects.equals(x.pastaPai(), p.pastaPai())).count();
         Pasta nova = new Pasta(UUID.randomUUID(), p.pastaPai(), nome, null, true, false, ordem);
         repositorio.adicionar(nova);
+        trilha.registrar(Evento.PROCESSO, "criou a pasta", nome, p.pastaPai() == null ? null : "dentro de " + nomeDaPasta(p.pastaPai()));
         return nova;
     }
 
@@ -75,6 +80,7 @@ public class ProcessoEdicaoServico {
         Processo novo = new Processo(UUID.randomUUID(), p.pasta(), p.titulo().trim(), vazioNulo(p.descricao()), null, null,
                 vazioNulo(p.responsavel()), null, limparTags(p.tags()), List.of(), blocos, null, List.of(), agora, agora, false, false);
         repositorio.salvar(novo);
+        trilha.registrar(Evento.PROCESSO, "criou o processo", novo.titulo(), "pasta " + nomeDaPasta(novo.pasta()));
         return novo;
     }
 
@@ -85,6 +91,13 @@ public class ProcessoEdicaoServico {
                 atual.preRequisitos(), vazioNulo(p.responsavel()), atual.categoria(), limparTags(p.tags()), atual.passos(), blocos,
                 atual.observacoes(), atual.links(), atual.criadoEm(), LocalDateTime.now(relogio), false, false);
         repositorio.salvar(editado);
+        String mudancas = Trilha.juntar(Trilha.mudou("título", atual.titulo(), editado.titulo()),
+                Trilha.mudou("pasta", nomeDaPasta(atual.pasta()), nomeDaPasta(editado.pasta())),
+                Trilha.mudou("responsável", atual.responsavel(), editado.responsavel()),
+                Trilha.mudou("tags", String.join(", ", atual.tags()), String.join(", ", editado.tags())),
+                Objects.equals(atual.descricao(), editado.descricao()) ? null : "descrição alterada",
+                Objects.equals(atual.conteudo(), editado.conteudo()) ? null : "conteúdo alterado");
+        trilha.registrar(Evento.PROCESSO, "editou o processo", editado.titulo(), mudancas == null ? "nada mudou" : mudancas);
         return editado;
     }
 
@@ -118,6 +131,10 @@ public class ProcessoEdicaoServico {
         return blocos;
     }
 
+    private String nomeDaPasta(UUID id) {
+        return id == null ? "(raiz)" : repositorio.pasta(id).map(Pasta::nome).orElse("(raiz)");
+    }
+
     private static String vazioNulo(String s) {
         return s == null || s.isBlank() ? null : s.trim();
     }
@@ -149,6 +166,8 @@ public class ProcessoEdicaoServico {
         Anexo a = new Anexo(UUID.randomUUID(), processo, ok.nome(), ok.categoria(), tipoConteudo == null ? "application/octet-stream" : tipoConteudo,
                 dados.length, ok.hash(), quem, LocalDateTime.now(relogio));
         anexos.guardar(a, dados);
+        String titulo = repositorio.porId(processo).map(Processo::titulo).orElse(processo.toString());
+        trilha.registrar(Evento.ANEXO, "anexou", "processo " + titulo, a.nome() + " (" + ConferenciaDeArquivo.tamanhoLegivel(a.tamanho()) + ")");
         return a;
     }
 }

@@ -1,5 +1,7 @@
 package helplixo.web.login;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.correio.Correio;
 import helplixo.web.login.ContaRepositorio.Conta;
@@ -59,10 +61,12 @@ public class SessaoServico {
     private final String adminInicial;
     private final Duration validade;
     private final Clock relogio;
+    private final Trilha trilha;
 
     public SessaoServico(ContaRepositorio contas, TentativaRepositorio tentativas, Correio correio, @Value("${helplixo.login.senha-inicial:}") String senhaInicial,
                          @Value("${helplixo.login.admin-inicial:}") String adminInicial,
-                         @Value("${helplixo.login.validade-horas:8}") long horas, Clock relogio) {
+                         @Value("${helplixo.login.validade-horas:8}") long horas, Clock relogio, Trilha trilha) {
+        this.trilha = trilha;
         this.contas = contas;
         this.tentativas = tentativas;
         this.correio = correio;
@@ -114,6 +118,7 @@ public class SessaoServico {
             int erros = t.erros() + 1;
             if (erros >= ERROS_ATE_ESPERAR) {
                 tentativas.guardar(Tipo.LOGIN, chaveLogin, new Tentativas(0, agora.plus(ESPERA_APOS_ERROS)));
+                trilha.registrar(null, null, Evento.SESSAO, "login bloqueado por 1 minuto", chaveLogin, ERROS_ATE_ESPERAR + " senhas erradas seguidas");
                 throw new LoginRecusado("Usuário ou senha incorretos. Foram " + ERROS_ATE_ESPERAR + " erros seguidos: espere 1 minuto.");
             }
             tentativas.guardar(Tipo.LOGIN, chaveLogin, new Tentativas(erros, Instant.EPOCH));
@@ -124,6 +129,7 @@ public class SessaoServico {
         aleatorio.nextBytes(bytes);
         Sessao s = new Sessao(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), agora.plus(validade), conta.usuario());
         contas.guardar(s);
+        trilha.registrar(conta.usuario().nome(), conta.usuario().cargo(), Evento.SESSAO, "entrou", conta.usuario().login(), null);
         return s;
     }
 
@@ -149,6 +155,7 @@ public class SessaoServico {
         if (nova == null || nova.length() < MINIMO_SENHA) throw new RegraVioladaException(List.of("A senha nova precisa de pelo menos " + MINIMO_SENHA + " letras."));
         if (nova.equals(atual)) throw new RegraVioladaException(List.of("A senha nova precisa ser diferente da atual."));
         contas.definirSenha(quem.login(), bcrypt.encode(nova), false);
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.SESSAO, "trocou a própria senha", quem.login(), null);
         correio.enviar(conta.email(), "Sua senha foi trocada",
                 "Olá, " + conta.usuario().nome() + ".\n\nA senha do seu login (" + quem.login() + ") no Helplixo acabou de ser trocada.\n"
                         + "Se não foi você, avise a TI.");

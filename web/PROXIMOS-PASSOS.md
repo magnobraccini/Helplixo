@@ -68,6 +68,13 @@ A seguir:
     - Envio e apagamento usam a trava do chamado (na máquina, com a chave `maquina:Nº Semin`): dois envios juntos não passam do limite nem duplicam o arquivo.
     - 143 testes (11 de banco, pulados sem o Docker).
 27. ✅ **Setor digitado à mão no registro do chamado** (09/12/2026, pedido seu: são muitos setores). O servidor não recusa mais setor fora da lista: tira os espaços sobrando e, se o texto bater com um setor da lista (sem ligar para maiúsculas), grava com a grafia da lista. Continua obrigatório, com o limite de 200 letras. A lista vira cadastro no item 3 da fase 1 (`PROJECAO.md`). 144 testes.
+28. ✅ **Trilha de auditoria** (09/12/2026; `PROJECAO.md`, fase 1, item 2). Pacote `trilha`: tabela `evento` (quando, quem, cargo, assunto, ação, em quê, detalhe), migração `V6__trilha.sql`. Gatilhos no banco recusam `update`, `delete` e `truncate`, até para o dono do banco.
+    - O que entra: Admin (criar, editar com "antes → depois", redefinir senha, desativar, reativar); entradas, troca da própria senha e login bloqueado após 5 senhas erradas; ligar e desligar o modo edição; contato interno e externo novos; marcar e remover no calendário; criar pasta, criar e editar processo (o que mudou); anexar e apagar anexos (chamado, máquina e processo). O apagamento de anexo saiu do log e foi para a trilha.
+    - O que não entra: o andamento do chamado e o histórico da máquina, que já têm o próprio registro.
+    - Quem fez vem da sessão. Se gravar falhar, a ação não é desfeita e o evento vai inteiro para o log como erro. Textos longos são cortados em 500 letras.
+    - `GET /api/admin/trilha?tipo=&q=&antes=`: só administrador ativo, de 100 em 100, os mais novos primeiro. Não existe rota para alterar nem apagar.
+    - **Decisão minha, a confirmar:** só os administradores leem a trilha (no Helplixo Admin).
+    - 152 testes (12 de banco, pulados sem o Docker).
 
 Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste (feito: item 19).
 
@@ -117,6 +124,7 @@ Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, i
 22. ✅ **Capa nova do Início** (07/12/2026, decisão: fundo de escritório): o Zenas sentado à mesa, digitando e olhando o monitor com um chamado resolvido, caneca de café e rabo enrolado; ao fundo, janela, prateleira, planta, relógio, quadro de avisos e luminária. Desenho em `leiaute/CenaInicio.tsx` (as outras capas continuam as da maquete); a versão com periféricos ficou guardada (`FUNDO_INICIO` em `capaPaletas.ts`). **Regra nova:** no tema escuro, a capa do Início continua clara e só a janela mostra a noite (céu escuro, lua e estrelas); as outras capas seguem a versão noturna. No tema claro, a janela também fica à noite depois das 18h. 149 testes passando.
 23. ✅ **Anexos no chamado e na máquina** (09/12/2026): componente `arquivos/AnexosDoDono.tsx`. No chamado, quadro "Anexos" na aba Dados, abaixo da observação; na máquina, aba nova "Anexos". A lista mostra ícone, nome (abre ou baixa), tamanho, quem enviou e quando. "+ Anexar arquivo" só aparece para quem pode (chamado fechado: só o Chefe; máquina: modo edição); no lugar, o motivo. "Apagar" pede confirmação na própria linha. Os erros vêm do servidor. Conferido no navegador com o servidor no ar. 154 testes passando.
 24. ✅ **Setor - Secretaria com digitação** (09/12/2026): no registro do chamado, o campo virou texto com sugestões da lista (como o Contato); dá para escolher ou digitar. Continua vindo da máquina quando ela tem setor. 155 testes passando.
+25. ✅ **Trilha de auditoria no Helplixo Admin** (09/12/2026): abas "Logins" e "Trilha de auditoria" (`admin/TrilhaAuditoria.tsx`). Tabela com quando, quem (e cargo), o que fez (e o assunto), em quê e detalhe; busca por texto, filtro por assunto e "Mostrar mais antigos". Conferido no navegador com o servidor no ar. 157 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 

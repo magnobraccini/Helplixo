@@ -1,5 +1,7 @@
 package helplixo.web.contato;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.contato.ContatoRepositorio.Externo;
 import helplixo.web.contato.ContatoRepositorio.Interno;
@@ -44,7 +46,10 @@ public class ContatoController {
     private final EdicaoServico edicao;
     private final Clock relogio;
 
-    public ContatoController(ContatoRepositorio repositorio, EdicaoServico edicao, Clock relogio) {
+    private final Trilha trilha;
+
+    public ContatoController(ContatoRepositorio repositorio, EdicaoServico edicao, Clock relogio, Trilha trilha) {
+        this.trilha = trilha;
         this.repositorio = repositorio;
         this.edicao = edicao;
         this.relogio = relogio;
@@ -122,6 +127,7 @@ public class ContatoController {
         Interno novo = new Interno(c.nome().trim(), c.setor().trim(), vazio(c.andar()) ? "—" : c.andar().trim(), c.ramal().trim(),
                 vazio(c.email()) ? null : c.email().trim());
         repositorio.adicionar(novo);
+        trilha.registrar(Evento.CONTATO, "adicionou contato interno", novo.nome(), Trilha.juntar(novo.setor(), "ramal " + novo.ramal()));
         return new InternoSalvo(novo, divide);
     }
 
@@ -140,6 +146,8 @@ public class ContatoController {
         Externo novo = new Externo(c.categoria().trim(), c.empresa().trim(), c.servico().trim(), limpo(c.contato()), limpo(c.telefone()),
                 limpo(c.email()), limpo(c.contrato()), c.vence());
         repositorio.adicionar(novo);
+        trilha.registrar(Evento.CONTATO, "adicionou contato externo", novo.empresa(),
+                Trilha.juntar(novo.servico(), "contrato vence em " + DIA.format(novo.vence())));
         return novo;
     }
 

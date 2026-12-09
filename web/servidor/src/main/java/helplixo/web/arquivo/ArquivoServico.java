@@ -1,5 +1,7 @@
 package helplixo.web.arquivo;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.Cargos;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.chamado.Chamado;
@@ -10,8 +12,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,19 +29,20 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ArquivoServico {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ArquivoServico.class);
     static final String CHEFE = "Chefe de TI";
 
     private final ArquivoRepositorio arquivos;
     private final ChamadoRepositorio chamados;
     private final MaquinaRepositorio maquinas;
     private final Clock relogio;
+    private final Trilha trilha;
     private final long maximoArquivo, maximoDono;
 
     /** maximo-mb e maximo-processo-mb (demonstração na nuvem) valem também aqui: o limite por dono é o do processo. */
     public ArquivoServico(ArquivoRepositorio arquivos, ChamadoRepositorio chamados, MaquinaRepositorio maquinas, Clock relogio,
                           @Value("${helplixo.anexos.maximo-mb:0}") long maximoMb,
-                          @Value("${helplixo.anexos.maximo-processo-mb:0}") long maximoDonoMb) {
+                          @Value("${helplixo.anexos.maximo-processo-mb:0}") long maximoDonoMb, Trilha trilha) {
+        this.trilha = trilha;
         this.arquivos = arquivos;
         this.chamados = chamados;
         this.maquinas = maquinas;
@@ -136,6 +137,7 @@ public class ArquivoServico {
         Arquivo a = new Arquivo(UUID.randomUUID(), dono, donoId, ok.nome(), ok.categoria(), tipo == null || tipo.isBlank() ? "application/octet-stream" : tipo,
                 dados.length, ok.hash(), quem, LocalDateTime.now(relogio));
         arquivos.guardar(a, dados);
+        trilha.registrar(Evento.ANEXO, "anexou", objeto(dono, donoId), a.nome() + " (" + ConferenciaDeArquivo.tamanhoLegivel(a.tamanho()) + ")");
         return a;
     }
 
@@ -144,8 +146,11 @@ public class ArquivoServico {
             throw new RegraVioladaException(List.of("Só quem enviou (" + a.quem() + ") ou o Chefe de TI pode apagar este arquivo."));
         }
         arquivos.apagar(a.id());
-        // Até existir a trilha de auditoria (PROJECAO.md, fase 1, item 2), o registro fica no log.
-        LOG.info("Arquivo apagado: {} ({} {}), enviado por {}, apagado por {}", a.nome(), a.dono(), a.donoId(), a.quem(), quem);
+        trilha.registrar(Evento.ANEXO, "apagou o anexo", objeto(a.dono(), a.donoId()), a.nome() + ", enviado por " + a.quem());
+    }
+
+    private static String objeto(String dono, String donoId) {
+        return (Arquivo.CHAMADO.equals(dono) ? "chamado " : "máquina ") + donoId;
     }
 
     private static String quem(String usuario, String cargo) {

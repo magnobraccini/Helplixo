@@ -20,6 +20,8 @@ import helplixo.web.processo.Processo;
 import helplixo.web.processo.ProcessoEdicaoServico.Anexo;
 import helplixo.web.processo.ProcessoRepositorio;
 import helplixo.web.tentativa.TentativaRepositorioBanco;
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.EventoRepositorioBanco;
 import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -248,5 +250,20 @@ class BancoIntegracaoTest {
             assertThat(repo.porId(Arquivo.CHAMADO, numero, a.id())).isEmpty();
             assertThat(repo.conteudo(a.id())).isNull();
         }
+    }
+
+    @Test
+    void trilhaSoAcrescentaNoBanco() {
+        EventoRepositorioBanco trilha = new EventoRepositorioBanco(sql);
+        trilha.guardar(new Evento(0, LocalDateTime.of(2026, 12, 9, 11, 0), "Rafael", "Chefe de TI", Evento.USUARIO, "criou o login", "joana", "cargo: Triagem"));
+        trilha.guardar(new Evento(0, LocalDateTime.of(2026, 12, 9, 11, 5), "Lúcia", "Triagem", Evento.CALENDARIO, "marcou", "Reunião", null));
+        List<Evento> todos = trilha.buscar(null, null, null, 10);
+        assertThat(todos).extracting(Evento::acao).startsWith("marcou", "criou o login");
+        assertThat(trilha.buscar(Evento.USUARIO, "JOANA", null, 10)).extracting(Evento::quem).containsExactly("Rafael");
+        assertThat(trilha.buscar(null, null, todos.get(0).id(), 10)).extracting(Evento::acao).first().isEqualTo("criou o login");
+        // ninguém altera nem apaga, nem o dono do banco
+        assertThatThrownBy(() -> sql.sql("update evento set quem = 'outro'").update()).hasMessageContaining("não pode ser alterada");
+        assertThatThrownBy(() -> sql.sql("delete from evento").update()).hasMessageContaining("não pode ser alterada");
+        assertThatThrownBy(() -> sql.sql("truncate evento").update()).hasMessageContaining("não pode ser alterada");
     }
 }

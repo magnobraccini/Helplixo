@@ -1,5 +1,7 @@
 package helplixo.web.login;
 
+import helplixo.web.trilha.Evento;
+import helplixo.web.trilha.Trilha;
 import helplixo.web.Cargos;
 import helplixo.web.RegraVioladaException;
 import helplixo.web.banco.Transacao;
@@ -46,8 +48,10 @@ public class AdministracaoServico {
     private final SessaoServico sessoes;
     private final Correio correio;
     private final Transacao transacao;
+    private final Trilha trilha;
 
-    public AdministracaoServico(ContaRepositorio contas, SessaoServico sessoes, Correio correio, Transacao transacao) {
+    public AdministracaoServico(ContaRepositorio contas, SessaoServico sessoes, Correio correio, Transacao transacao, Trilha trilha) {
+        this.trilha = trilha;
         this.contas = contas;
         this.sessoes = sessoes;
         this.correio = correio;
@@ -77,6 +81,8 @@ public class AdministracaoServico {
         Conta nova = new Conta(new Usuario(login, p.nome().trim(), p.cargo(), p.administrador(), true), sessoes.hash(temporaria), limpo(p.email()), true);
         contas.criar(nova);
         log.info("Helplixo Admin: {} criou o login {}.", quem.login(), login);
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.USUARIO, "criou o login", login,
+                Trilha.juntar("nome: " + nova.usuario().nome(), "cargo: " + p.cargo(), p.administrador() ? "administrador" : null));
         correio.enviar(nova.email(), "Sua conta no Helplixo foi criada",
                 "Olá, " + nova.usuario().nome() + ".\n\nFoi criado o seu login no Helplixo: " + login + ".\n"
                         + "A senha temporária será passada pelo administrador. No primeiro acesso, você escolhe a sua.");
@@ -93,6 +99,11 @@ public class AdministracaoServico {
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
         contas.atualizar(atual.usuario().login(), p.nome().trim(), p.cargo(), limpo(p.email()), p.administrador());
         log.info("Helplixo Admin: {} editou o login {}.", quem.login(), atual.usuario().login());
+        String mudancas = Trilha.juntar(Trilha.mudou("nome", atual.usuario().nome(), p.nome().trim()),
+                Trilha.mudou("cargo", atual.usuario().cargo(), p.cargo()), Trilha.mudou("e-mail", atual.email(), limpo(p.email())),
+                Trilha.mudou("administrador", atual.usuario().administrador(), p.administrador()));
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.USUARIO, "editou o login", atual.usuario().login(),
+                mudancas == null ? "nada mudou" : mudancas);
         return Linha.de(existente(login));
     }
 
@@ -106,6 +117,7 @@ public class AdministracaoServico {
             contas.removerSessoesDe(c.usuario().login());
         });
         log.info("Helplixo Admin: {} redefiniu a senha de {}.", quem.login(), c.usuario().login());
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.USUARIO, "redefiniu a senha", c.usuario().login(), "senha temporária nova; sessões encerradas");
         correio.enviar(c.email(), "Sua senha foi redefinida",
                 "Olá, " + c.usuario().nome() + ".\n\nO administrador redefiniu a senha do seu login (" + c.usuario().login() + ") no Helplixo.\n"
                         + "Ele vai passar a senha temporária para você. Se você não pediu isso, avise a TI.");
@@ -124,6 +136,7 @@ public class AdministracaoServico {
             contas.removerSessoesDe(c.usuario().login());
         });
         log.info("Helplixo Admin: {} desativou o login {}.", quem.login(), c.usuario().login());
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.USUARIO, "desativou o login", c.usuario().login(), "sessões encerradas");
         correio.enviar(c.email(), "Seu login foi desativado",
                 "Olá, " + c.usuario().nome() + ".\n\nO seu login (" + c.usuario().login() + ") no Helplixo foi desativado. Se for um engano, avise a TI.");
         return Linha.de(existente(login));
@@ -134,6 +147,7 @@ public class AdministracaoServico {
         if (c.ativo()) throw new RegraVioladaException(List.of("O login " + c.usuario().login() + " já está ativo."));
         contas.ativar(c.usuario().login(), true);
         log.info("Helplixo Admin: {} reativou o login {}.", quem.login(), c.usuario().login());
+        trilha.registrar(quem.nome(), quem.cargo(), Evento.USUARIO, "reativou o login", c.usuario().login(), null);
         correio.enviar(c.email(), "Seu login foi reativado",
                 "Olá, " + c.usuario().nome() + ".\n\nO seu login (" + c.usuario().login() + ") no Helplixo foi reativado.");
         return Linha.de(existente(login));
