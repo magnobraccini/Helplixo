@@ -178,6 +178,7 @@ export function TelaChamados(p: Props) {
           aoAbrirMaquina={p.aoAbrirMaquina}
           tecnicos={p.tecnicos}
           agora={p.agora}
+          quem={p.quem}
         />
         {janelaPdf}
       </>

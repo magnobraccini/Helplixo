@@ -95,7 +95,7 @@ Esforço: **P** (até 1 semana), **M** (2–3 semanas), **G** (1 mês ou mais), 
 
 #### Fase 1: a base (o que as outras usam)
 
-1. **Anexos em tudo** (M). Hoje só processos têm anexo.
+1. **Anexos em tudo** (M). 🆕 Feito para chamados e máquinas em 09/12/2026 (item 26 do `PROXIMOS-PASSOS.md`). Faltam: contatos externos (contratos) e a varredura de vírus.
    - Tabela única `arquivo` com `dono_tipo` (chamado, máquina, contato, processo) e `dono_id`, reaproveitando as regras de hoje: limites por tipo, assinatura do arquivo, hash SHA-256, quem enviou.
    - Hash repetido no mesmo dono: avisa "este arquivo já está anexado".
    - Onde guardar: pasta própria no servidor da prefeitura (nunca a pasta de dados do Helplixo atual), com cópia no backup. Na demonstração, continua no banco.

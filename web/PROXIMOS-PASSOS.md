@@ -61,6 +61,13 @@ A seguir:
     - 133 testes (10 de banco, pulados sem o Docker; um novo confere a trava no PostgreSQL).
     - Publicado em 07/12/2026 (`a03f144`). O envio para a branch gera só uma prévia na Vercel (sem as variáveis, ela não sobe); a produção foi publicada à parte, do mesmo commit. No ar: cabeçalhos de proteção presentes, login continua obrigatório, telas de entrada sem bloqueio da CSP.
 
+26. ✅ **Anexos nos chamados e nas máquinas** (09/12/2026; `PROJECAO.md`, fase 1, item 1). Tabela única `arquivo` (`dono` = chamado ou maquina, `dono_id` = número ou Nº Semin), migração `V5__arquivos.sql`; o conteúdo fica na mesma pasta dos anexos dos processos, ou no banco na nuvem. Os anexos dos processos continuam onde estavam.
+    - As regras de cada arquivo (tipos, limites, programa disfarçado, imagem de verdade) saíram do `ProcessoEdicaoServico` para `arquivo/ConferenciaDeArquivo`, usada pelos dois.
+    - `GET/POST /api/chamados/{n}/arquivos`, `GET/DELETE .../{id}`; o mesmo em `/api/inventario/{nSemin}/arquivos`.
+    - **Regras novas** (decididas por mim, a confirmar): no chamado, qualquer cargo anexa enquanto ele está aberto ou em andamento; fechado, só o Chefe de TI. Na máquina, exige o modo edição. O mesmo arquivo (mesmo hash) não entra duas vezes no mesmo dono. Limite total por dono igual ao do processo (200 MB; 20 MB na nuvem). Apagar: só quem enviou ou o Chefe de TI. Enquanto não existe a trilha de auditoria, o apagamento fica no log.
+    - Envio e apagamento usam a trava do chamado (na máquina, com a chave `maquina:Nº Semin`): dois envios juntos não passam do limite nem duplicam o arquivo.
+    - 143 testes (11 de banco, pulados sem o Docker).
+
 Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, itens 12 a 16): criar e editar processos com anexos; login (trocar os cabeçalhos `X-Usuario`/`X-Cargo` e aplicar as permissões por perfil); banco de dados no lugar dos arquivos de teste (feito: item 19).
 
 ## Passo a passo das telas (depois do Node)
@@ -107,6 +114,7 @@ Pendências do servidor (atualizado em 30/11/2026; as outras já foram feitas, i
 20. ✅ **Helplixo Admin** (01/12/2026): página separada `admin.html` (o build gera as duas páginas). Lista com busca e "mostrar desativados", novo login, editar, redefinir senha (caixa que mostra a temporária uma vez, com Copiar), desativar com confirmação, reativar. Quem não é administrador vê só o aviso. No Helplixo, quem entra com senha temporária vê só a tela "Escolha a sua senha". 145 testes passando.
 21. ✅ **Excel sem fórmula escondida** (07/12/2026): no `.csv` dos chamados, texto que começa com `= + - @` ganha um apóstrofo na frente, para o Excel não executar o que alguém digitou num campo. 146 testes passando.
 22. ✅ **Capa nova do Início** (07/12/2026, decisão: fundo de escritório): o Zenas sentado à mesa, digitando e olhando o monitor com um chamado resolvido, caneca de café e rabo enrolado; ao fundo, janela, prateleira, planta, relógio, quadro de avisos e luminária. Desenho em `leiaute/CenaInicio.tsx` (as outras capas continuam as da maquete); a versão com periféricos ficou guardada (`FUNDO_INICIO` em `capaPaletas.ts`). **Regra nova:** no tema escuro, a capa do Início continua clara e só a janela mostra a noite (céu escuro, lua e estrelas); as outras capas seguem a versão noturna. No tema claro, a janela também fica à noite depois das 18h. 149 testes passando.
+23. ✅ **Anexos no chamado e na máquina** (09/12/2026): componente `arquivos/AnexosDoDono.tsx`. No chamado, quadro "Anexos" na aba Dados, abaixo da observação; na máquina, aba nova "Anexos". A lista mostra ícone, nome (abre ou baixa), tamanho, quem enviou e quando. "+ Anexar arquivo" só aparece para quem pode (chamado fechado: só o Chefe; máquina: modo edição); no lugar, o motivo. "Apagar" pede confirmação na própria linha. Os erros vêm do servidor. Conferido no navegador com o servidor no ar. 154 testes passando.
 
 ## O que falta (precisa de decisão ou do servidor)
 

@@ -3,6 +3,9 @@ package helplixo.web.banco;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import helplixo.web.arquivo.Arquivo;
+import helplixo.web.arquivo.ArquivoRepositorio;
+import helplixo.web.arquivo.ArquivoRepositorioBanco;
 import helplixo.web.chamado.Chamado;
 import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.StatusChamado;
@@ -228,5 +231,22 @@ class BancoIntegracaoTest {
             assertThat(l.login()).isEqualTo("bia");
             assertThat(l.ativo()).isFalse();
         });
+    }
+
+    @Test
+    void arquivoDeChamadoNaPastaENoBanco() {
+        String numero = chamados.porNumero("177457").orElseThrow().numero();
+        for (ArquivoRepositorio repo : List.of(new ArquivoRepositorioBanco(sql, System.getProperty("java.io.tmpdir") + "/helplixo-anexos-teste", "pasta"),
+                new ArquivoRepositorioBanco(sql, "pasta-que-nao-e-usada", "banco"))) {
+            Arquivo a = new Arquivo(UUID.randomUUID(), Arquivo.CHAMADO, numero, "print.pdf", "documento", "application/pdf", 3, "abc",
+                    "Diego", LocalDateTime.of(2026, 12, 9, 10, 0));
+            repo.guardar(a, new byte[] {1, 2, 3});
+            assertThat(repo.doDono(Arquivo.CHAMADO, numero)).extracting(Arquivo::id).contains(a.id());
+            assertThat(repo.porId(Arquivo.MAQUINA, numero, a.id())).isEmpty();
+            assertThat(repo.conteudo(a.id())).containsExactly(1, 2, 3);
+            repo.apagar(a.id());
+            assertThat(repo.porId(Arquivo.CHAMADO, numero, a.id())).isEmpty();
+            assertThat(repo.conteudo(a.id())).isNull();
+        }
     }
 }

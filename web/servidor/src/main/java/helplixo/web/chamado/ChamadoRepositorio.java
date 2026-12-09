@@ -32,6 +32,7 @@ public interface ChamadoRepositorio {
     /**
      * Faz a ação com o chamado "trancado": dois pedidos no mesmo chamado (clique duplo, dois técnicos ao mesmo tempo)
      * esperam um pelo outro. Quem chega depois relê o chamado já atualizado, então ninguém apaga a anotação do outro.
+     * Os anexos das máquinas usam a mesma trava com a chave "maquina:Nº Semin" (não se confunde com número de chamado).
      */
     <T> T comTrava(String numero, Supplier<T> acao);
 }

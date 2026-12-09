@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { Chamado } from '../api/chamados'
+import type { Chamado, QuemRegistra } from '../api/chamados'
+import { AnexosDoDono } from '../arquivos/AnexosDoDono'
 import { duracao, fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { FormResultado } from './FormResultado'
@@ -35,7 +36,11 @@ type Props = {
   aoAbrirMaquina: (nSemin: string) => void
   tecnicos: string[]
   agora: number
+  /** Quem usa: decide quem pode anexar e apagar anexos (o servidor confere de novo). */
+  quem: QuemRegistra
 }
+
+const CHEFE = 'Chefe de TI'
 
 export function FichaChamado(p: Props) {
   const c = p.chamado
@@ -112,6 +117,13 @@ export function FichaChamado(p: Props) {
               <span className="apagado">Observação: </span>
               {c.observacao || '—'}
             </p>
+            <AnexosDoDono
+              dono={{ tipo: 'chamado', numero: c.numero }}
+              podeEnviar={c.status !== 'Fechado' || p.quem.cargo === CHEFE}
+              motivoSemEnvio="O chamado está fechado: só o Chefe de TI anexa arquivos nele."
+              podeApagar={(a) => p.quem.cargo === CHEFE || (c.status !== 'Fechado' && a.quem.toLowerCase() === p.quem.usuario.toLowerCase())}
+              cabecalhos={{ 'X-Usuario': p.quem.usuario, 'X-Cargo': p.quem.cargo }}
+            />
           </>
         )}
 
