@@ -4,6 +4,8 @@ import { CabecalhoPagina } from '../leiaute/CabecalhoPagina'
 import { fmtData, instante } from '../util/datas'
 import { filtrarArvore, idsDasPastas } from './conteudo'
 import { LeituraProcesso } from './LeituraProcesso'
+import { EditorProcesso, type Rascunho } from './EditorProcesso'
+import { NovaPasta } from './NovaPasta'
 import './processos.css'
 
 type Props = {
@@ -14,6 +16,13 @@ type Props = {
   /** Processo lido (para "Continue de onde parou"). */
   aoVisitar: (d: DetalheProcesso) => void
   avisar: (mensagem: string) => void
+  /** Modo edição: criar pastas e processos, editar e anexar. */
+  editando?: boolean
+  chave?: string | null
+  usuario?: string
+  /** Rascunho vindo de "Virar processo" no chamado: abre o editor já preenchido. */
+  rascunho?: Rascunho | null
+  aoUsarRascunho?: () => void
 }
 
 type Achados = { termo: string; ids: Set<string> | null; erro: string }
@@ -35,6 +44,15 @@ export function TelaProcessos(p: Props) {
   const [termo, setTermo] = useState('')
   const [achados, setAchados] = useState<Achados>({ termo: '', ids: null, erro: '' })
   const [detalhes, setDetalhes] = useState<Record<string, DetalheProcesso>>({})
+  // O que o painel da direita mostra: a leitura, o editor (novo ou do aberto) ou o formulário de pasta.
+  const [modo, setModo] = useState<'ler' | 'novo' | 'editar' | 'pasta'>('ler')
+  const [recargaArvore, setRecargaArvore] = useState(0)
+  // "Virar processo": o rascunho do chamado abre o editor uma vez.
+  const [rascunhoAtual, setRascunhoAtual] = useState<Rascunho | null>(null)
+  if (p.rascunho && p.rascunho !== rascunhoAtual) {
+    setRascunhoAtual(p.rascunho)
+    setModo('novo')
+  }
 
   useEffect(() => {
     let ativo = true
@@ -44,7 +62,7 @@ export function TelaProcessos(p: Props) {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [recargaArvore])
 
   // Busca no servidor (título, descrição, tags e conteúdo, sem ligar para acentos).
   const q = termo.trim()
@@ -159,6 +177,17 @@ export function TelaProcessos(p: Props) {
         <button type="button" className="botao-leve" onClick={() => setAbertas(new Set())}>
           Fechar todas
         </button>
+        {p.editando && (
+          <>
+            <span className="espaco" />
+            <button type="button" className="botao-leve" onClick={() => setModo('pasta')}>
+              Nova pasta
+            </button>
+            <button type="button" className="botao botao-principal" onClick={() => (setRascunhoAtual(null), setModo('novo'))}>
+              Novo processo
+            </button>
+          </>
+        )}
       </div>
       {erro && (
         <p role="alert" className="caixa-erro">
@@ -174,8 +203,47 @@ export function TelaProcessos(p: Props) {
           {!arvore && !erro && <p className="lista-vazia">Carregando…</p>}
         </div>
 
-        {detalhe ? (
-          <LeituraProcesso key={detalhe.processo.id} detalhe={detalhe} aoFechar={p.aoFechar} avisar={p.avisar} />
+        {modo === 'pasta' ? (
+          <NovaPasta
+            pastas={arvore?.pastas ?? []}
+            chave={p.chave ?? null}
+            aoCriar={(nome) => {
+              setModo('ler')
+              setRecargaArvore((n) => n + 1)
+              p.avisar(`Pasta criada: ${nome}.`)
+            }}
+            aoCancelar={() => setModo('ler')}
+          />
+        ) : modo === 'novo' || (modo === 'editar' && detalhe) ? (
+          <EditorProcesso
+            key={modo === 'novo' ? 'novo' : detalhe!.processo.id}
+            existente={modo === 'editar' ? detalhe! : null}
+            rascunho={modo === 'novo' ? (rascunhoAtual ?? undefined) : undefined}
+            pastas={arvore?.pastas ?? []}
+            editando={!!p.editando}
+            chave={p.chave ?? null}
+            usuario={p.usuario ?? ''}
+            aoSalvar={(d, mensagem) => {
+              setDetalhes((x) => ({ ...x, [d.processo.id]: d }))
+              setModo('ler')
+              setRecargaArvore((n) => n + 1)
+              if (rascunhoAtual) p.aoUsarRascunho?.()
+              p.aoAbrir(d.processo.id)
+              p.avisar(mensagem)
+            }}
+            aoCancelar={() => {
+              setModo('ler')
+              if (rascunhoAtual) p.aoUsarRascunho?.()
+            }}
+          />
+        ) : detalhe ? (
+          <LeituraProcesso
+            key={detalhe.processo.id}
+            detalhe={detalhe}
+            aoFechar={p.aoFechar}
+            avisar={p.avisar}
+            aoEditar={p.editando ? () => setModo('editar') : undefined}
+          />
         ) : (
           <section className="painel-processo" aria-label="Processo aberto">
             <p className="processo-vazio">{aberto ? 'Carregando…' : 'Escolha um processo na árvore para ler aqui, sem sair da tela.'}</p>

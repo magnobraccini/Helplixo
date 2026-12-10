@@ -64,6 +64,29 @@ O tempo de espera só conta atraso para chamados Abertos. Em andamento já está
 - “Não computável” tira o chamado das estatísticas (médias, “Precisa de atenção”, “Esperando há mais tempo”). Ele aparece na lista com a etiqueta NC.
 - O Início mostra 4 números clicáveis: Abertos, Em andamento, Esperando há mais tempo (só abertos) e Fechados hoje, com a média de atendimento de 30 dias.
 
+## Prazo (SLA) por urgência
+
+O prazo para fechar depende da urgência e só conta no expediente (segunda a sexta, 8h às 14h, sem os feriados do Calendário). Ele aparece na ficha do chamado e no sino (a lista não tem coluna de prazo). As cores do tempo de espera, acima, continuam valendo.
+
+| Urgência | Prazo para fechar |
+| --- | --- |
+| Urgente | 2 h úteis |
+| Alta | 4 h úteis |
+| Normal | 2 dias úteis (12 h) |
+| Baixa | 5 dias úteis (30 h) |
+
+| Situação | Cor | Rótulo |
+| --- | --- | --- |
+| Falta mais de 1 hora útil | verde | vence em 3h / vence 01/12 às 11:38 |
+| Falta 1 hora útil ou menos | âmbar | vence em 40 min |
+| Venceu | vermelho | atrasado 2h |
+| Aguardando solicitante | cinza | pausado |
+| Fechado | cinza ou vermelho | cumprido / fora do prazo |
+
+- "Aguardando solicitante" é uma marca, não um status: pausa o relógio. Só o técnico do chamado ou o Chefe de TI pausa (com motivo) e retoma; as duas ações ficam no andamento. Fechar o chamado encerra a pausa.
+- O sino avisa o técnico do chamado e o Chefe de TI quando falta 1 hora útil e quando o prazo vence. Chamado pausado ou não computável não avisa.
+- Ao fechar, o resultado (minutos usados, sem as pausas, e se ficou no prazo) fica gravado no banco, na tabela `prazo_resultado`, para consultas posteriores. Reabrir apaga; fechar de novo grava outra vez.
+
 ## Inventário
 
 O Nº Semin e o patrimônio são a identidade da máquina e nunca mudam. Chamados e movimentações apontam para eles.

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { ListaExternos, ListaInternos } from '../api/contatos'
 import { ProvedorEdicao } from '../edicao/ContextoEdicao'
-import { SAUDE_OK, servidorFalso, type PedidoRecebido } from '../teste/servidorFalso'
+import { LISTAS_OK, SAUDE_OK, servidorFalso, type PedidoRecebido } from '../teste/servidorFalso'
 
 const INTERNOS: ListaInternos = {
   contatos: [
@@ -25,7 +25,7 @@ const parametro = (p: PedidoRecebido, nome: string) => new URL(p.url, 'http://x'
 
 function rotas(extra = {}) {
   return {
-    ...SAUDE_OK,
+    ...SAUDE_OK, ...LISTAS_OK,
     'GET /api/chamados': () => ({ corpo: [] }),
     'GET /api/calendario': () => ({ corpo: [] }),
     'GET /api/contatos/internos': () => ({ corpo: INTERNOS }),

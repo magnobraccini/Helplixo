@@ -61,7 +61,7 @@ class FormatoHelplixoAtualTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        ProcessoRepositorio repo = new ProcessoRepositorio(new ObjectMapper().findAndRegisterModules(), pasta.toUri().toString());
+        ProcessoRepositorio repo = new ProcessoRepositorioMemoria(new ObjectMapper().findAndRegisterModules(), pasta.toUri().toString());
 
         assertThat(repo.pastas()).extracting(Pasta::nome).containsExactly("aaa");
         assertThat(repo.processos()).singleElement().satisfies(p -> {
@@ -73,7 +73,7 @@ class FormatoHelplixoAtualTest {
 
     @Test
     void pastaSemArquivosNaoQuebra() {
-        ProcessoRepositorio repo = new ProcessoRepositorio(new ObjectMapper().findAndRegisterModules(), pasta.toUri().toString());
+        ProcessoRepositorio repo = new ProcessoRepositorioMemoria(new ObjectMapper().findAndRegisterModules(), pasta.toUri().toString());
         assertThat(repo.pastas()).isEmpty();
         assertThat(repo.processos()).isEmpty();
     }

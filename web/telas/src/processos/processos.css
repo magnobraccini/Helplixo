@@ -78,3 +78,20 @@
 }
 .processo-pasta code { font-family: SFMono-Regular, Menlo, Consolas, monospace; }
 .processo-passo { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--c-eef1f5); }
+
+/* ---------- editor de processo (modo edição) ---------- */
+.editor-processo { gap: 12px; }
+.editor-processo .campo input, .editor-processo .campo select, .editor-processo .campo textarea,
+.bloco-editor input, .bloco-editor textarea, .bloco-editor select {
+  min-height: 34px; padding: 6px 8px; border: 1px solid var(--c-d5dbe4); border-radius: 6px; box-sizing: border-box;
+  font: inherit; font-size: 14px; color: var(--c-1e2430); background: var(--c-ffffff);
+}
+.blocos-editor { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.bloco-editor { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--c-f3f5f8); }
+.bloco-editor textarea { resize: vertical; }
+.bloco-editor-topo { display: flex; align-items: center; gap: 6px; }
+.botao-novo-bloco { align-self: flex-start; }
+.lista-anexos { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.lista-anexos .link-acao { margin-left: 6px; }
+.processo-anexos h3 { margin: 16px 0 6px; font-size: 15px; }
+.processo-imagem-real { max-width: 100%; border-radius: 6px; box-shadow: 0 0 0 1px var(--c-e1e6ed); }

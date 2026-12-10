@@ -1,15 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import type { Chamado } from '../api/chamados'
-import { conferirHorario, intervaloDoPeriodo, minutosDoChamado, reincidencias, secretariaDe } from './regras'
+import type { Chamado, Prazo } from '../api/chamados'
+import { conferirHorario, duracaoUtil, intervaloDoPeriodo, minutosDoChamado, reincidencias, rotuloPrazo, secretariaDe } from './regras'
 
 // Quarta-feira, 25/11/2026, 10:00 (hora local).
 const AGORA = new Date(2026, 10, 25, 10, 0).getTime()
 
 function chamado(parcial: Partial<Chamado>): Chamado {
   return {
-    numero: '1', nSemin: 'IC21', setor: 'Tributação - SEFAZ', contato: 'Ana', email: null, problema: 'Impressora',
-    descricao: 'x', observacao: null, tecnico: null, area: 'Sup. Técnico', status: 'Aberto', urgencia: 'Normal',
-    ocorrencia: 'Defeito', naoComputavel: false, abertoEm: '2026-11-25T09:00:00', andamento: [], fechamento: null,
+    numero: '1',
+    nSemin: 'IC21',
+    setor: 'Tributação - SEFAZ',
+    contato: 'Ana',
+    email: null,
+    problema: 'Impressora',
+    descricao: 'x',
+    observacao: null,
+    tecnico: null,
+    area: 'Sup. Técnico',
+    status: 'Aberto',
+    urgencia: 'Normal',
+    ocorrencia: 'Defeito',
+    naoComputavel: false,
+    abertoEm: '2026-11-25T09:00:00',
+    andamento: [],
+    fechamento: null,
     ...parcial,
   }
 }
@@ -82,4 +96,39 @@ describe('conferência do horário', () => {
 
 it('secretaria vem depois do " - " do setor', () => {
   expect(secretariaDe('Controle Interno - GABINETE')).toBe('GABINETE')
+})
+
+describe('prazo (SLA)', () => {
+  const prazo = (p: Partial<Prazo>): Prazo => ({
+    minutos: 120,
+    restante: 90,
+    venceEm: '2026-11-26T11:30:00',
+    situacao: 'no prazo',
+    pausa: null,
+    ...p,
+  })
+  it('duração em horas de expediente, como o servidor', () => {
+    expect(duracaoUtil(45)).toBe('45 min')
+    expect(duracaoUtil(120)).toBe('2h')
+    expect(duracaoUtil(130)).toBe('2h10')
+    expect(duracaoUtil(360)).toBe('1 dia útil')
+    expect(duracaoUtil(3774)).toBe('10 dias úteis e 2h')
+  })
+  it('rótulo e cor por situação', () => {
+    expect(rotuloPrazo(prazo({}), 'Urgente')?.texto).toBe('vence em 1h30')
+    expect(rotuloPrazo(prazo({ minutos: 1800, restante: 1178, venceEm: '2026-12-01T11:38:00' }), 'Baixa')?.texto).toBe('vence 01/12 às 11:38')
+    expect(rotuloPrazo(prazo({ restante: 40, situacao: 'vence logo' }), 'Urgente')).toMatchObject({
+      texto: 'vence em 40 min',
+      cor: 'var(--c-b7791f)',
+    })
+    expect(rotuloPrazo(prazo({ restante: -360, situacao: 'atrasado' }), 'Urgente')).toMatchObject({ texto: 'atrasado 1 dia útil', cor: 'var(--c-c4302b)' })
+    const pausado = rotuloPrazo(
+      prazo({ situacao: 'pausado', pausa: { desde: '2026-11-26T09:00:00', motivo: 'Vai trazer o aparelho.', quem: 'Diego' } }),
+      'Alta',
+    )
+    expect(pausado?.texto).toBe('pausado')
+    expect(pausado?.titulo).toContain('Vai trazer o aparelho.')
+    expect(rotuloPrazo(prazo({ restante: -30, situacao: 'fora do prazo' }), 'Alta')?.texto).toBe('fora do prazo')
+    expect(rotuloPrazo(null, 'Alta')).toBeNull()
+  })
 })

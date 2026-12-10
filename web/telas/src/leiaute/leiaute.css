@@ -188,10 +188,11 @@
 /* ---------- página ---------- */
 .pagina {
   width: 100%;
-  max-width: 1120px;
+  /* monitores largos (1920px): a página ocupa quase toda a área ao lado do menu */
+  max-width: 1600px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 0 clamp(16px, 4vw, 44px) 56px;
+  padding: 0 clamp(16px, 3vw, 56px) 56px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -284,6 +285,8 @@
 .tema-nome { font-size: 13px; font-weight: 500; }
 .edicao-linha { display: flex; align-items: center; gap: 12px; }
 .edicao-linha .config-ajuda { flex: 1; }
+.trocar-senha { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--c-e4e8ee); border-radius: 8px; }
+.trocar-senha .botoes { display: flex; justify-content: flex-end; gap: 8px; }
 .interruptor {
   flex: none;
   width: 40px;

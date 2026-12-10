@@ -1,6 +1,10 @@
 // Paletas da capa ilustrada, copiadas da maquete (renderVals -> temas).
 // Regra de negócio: no tema escuro, a capa usa a versão noturna.
 
+/** Fundo da capa do Início: 'escritorio' (janela, prateleira, relógio) ou 'perifericos' (impressora, teclas, mouse). */
+export type FundoInicio = 'escritorio' | 'perifericos'
+export const FUNDO_INICIO: FundoInicio = 'escritorio'
+
 export type Cena = 'inicio' | 'chamados' | 'inventario' | 'processos' | 'contatos' | 'calendario' | 'ferramentas' | 'avisos'
 
 export type CapaPaleta = {

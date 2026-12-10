@@ -4,6 +4,7 @@ import { registrarResultado, STATUS, type Chamado, type StatusChamado } from '..
 import { instante, lerDataHora, paraServidor } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { conferirHorario } from './regras'
+import { comAtual, useListas } from '../cadastros/useListas'
 
 type Props = {
   chamado: Chamado
@@ -13,12 +14,15 @@ type Props = {
   agora: number
   /** Chamado salvo pelo servidor, com os avisos (ex.: fora do expediente) e a mensagem para o aviso rápido. */
   aoSalvar: (salvo: Chamado, mensagem: string) => void
+  /** Técnico e Chefe de TI podem registrar a movimentação de equipamento junto. */
+  podeMovimentar?: boolean
 }
 
 /** Um formulário só: o status escolhido decide se atualiza, fecha ou reabre (regras no servidor). */
-export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalvar }: Props) {
+export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalvar, podeMovimentar = false }: Props) {
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
+  const listas = useListas()
   const mudar = (parcial: Partial<DadosFormulario>) => {
     setErros([])
     aoMudar({ ...dados, ...parcial })
@@ -49,11 +53,13 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
     }
     setEnviando(true)
     try {
+      const movimentou = podeMovimentar && dados.mov
       const r = await registrarResultado(chamado.numero, {
         status: dados.status,
         anotacao: dados.anotacao,
         quando: paraServidor(quando),
         tecnico: dados.tecnico,
+        movimentacao: movimentou ? { nSemin: dados.movSemin, destino: dados.movDestino, motivo: dados.movMotivo } : null,
       })
       const n = chamado.numero
       const msg = reabre
@@ -63,7 +69,7 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
             ? `Anotação registrada no chamado ${n} (continua fechado).`
             : `Chamado ${n} fechado.`
           : `Chamado ${n} atualizado: ${dados.status.toLowerCase()}.`
-      aoSalvar(r.chamado, [msg, ...r.avisos].join(' '))
+      aoSalvar(r.chamado, [msg, ...(movimentou ? ['A movimentação foi registrada no Inventário.'] : []), ...r.avisos].join(' '))
     } catch (falha) {
       setErros(falha instanceof ErroDaApi ? falha.erros : ['Não foi possível falar com o servidor. Confira se ele está no ar e tente de novo.'])
     } finally {
@@ -133,6 +139,39 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
           </span>
         ))}
       </div>
+
+      {/* Movimentar equipamento: só Técnico e Chefe de TI (regras de negócio). Maquete, linhas 830 a 845. */}
+      {podeMovimentar && (
+        <>
+          <label className="caixa-marcar">
+            <input type="checkbox" checked={dados.mov} onChange={(e) => mudar({ mov: e.target.checked })} /> Houve movimentação de equipamento (troca,
+            retirada ou envio)
+          </label>
+          {dados.mov && (
+            <div role="group" aria-label="Movimentação de equipamento" className="grade-campos caixa-movimentacao">
+              <label className="campo">
+                Nº Semin *
+                <input type="text" value={dados.movSemin} onChange={(e) => mudar({ movSemin: e.target.value.toUpperCase() })} placeholder="Ex.: IC21" />
+              </label>
+              <label className="campo">
+                Foi para *
+                <select value={dados.movDestino} onChange={(e) => mudar({ movDestino: e.target.value })}>
+                  <option value="">Escolha o destino…</option>
+                  {comAtual(listas.locais, dados.movDestino).map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="campo">
+                Motivo *
+                <input type="text" value={dados.movMotivo} onChange={(e) => mudar({ movMotivo: e.target.value })} placeholder="Ex.: enviado para conserto" />
+              </label>
+            </div>
+          )}
+        </>
+      )}
 
       {erros.length > 0 && (
         <div role="alert" className="lista-erros">

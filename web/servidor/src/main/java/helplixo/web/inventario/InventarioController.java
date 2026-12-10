@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -89,6 +90,16 @@ public class InventarioController {
         return servico.movimentar(nSemin, pedido);
     }
 
+    /** Adiciona um software comercial ou um sistema da prefeitura (PMSL). Exige o modo edição. */
+    @PostMapping("/{nSemin}/softwares")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Maquina adicionarSoftware(@PathVariable String nSemin, @RequestBody InventarioServico.PedidoSoftware pedido,
+                                     @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
+                                     @RequestHeader(value = CABECALHO_USUARIO, required = false) String usuario) {
+        edicao.exigir(chave);
+        return servico.adicionarSoftware(nSemin, pedido, quem(usuario));
+    }
+
     @PostMapping("/{nSemin}/baixa")
     public Maquina darBaixa(@PathVariable String nSemin, @RequestBody InventarioServico.PedidoBaixa pedido,
                             @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
@@ -129,6 +140,32 @@ public class InventarioController {
         Map<String, Long> porTipo = new LinkedHashMap<>();
         maquinas.todas().forEach(m -> porTipo.merge(m.tipo(), 1L, Long::sum));
         return Map.of("total", maquinas.todas().size(), "porTipo", porTipo);
+    }
+
+    /** Uma linha da aba Movimentações: a movimentação e o "tipo modelo" da máquina. */
+    public record LinhaMovimentacao(Movimentacao movimentacao, String item) {}
+
+    /**
+     * Todas as movimentações do período (aba Movimentações), da mais nova para a mais antiga.
+     * GET /api/inventario/movimentacoes?de=2026-11-01&ate=2026-11-30&q=fusor (sem datas: últimos 30 dias; "ate" inclui o dia).
+     * q procura no Nº Semin, nos locais, no motivo, no técnico e no chamado, sem ligar para acentos.
+     */
+    @GetMapping("/movimentacoes")
+    public List<LinhaMovimentacao> movimentacoes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+            @RequestParam(required = false) String q) {
+        LocalDate fim = ate != null ? ate : LocalDate.now(relogio);
+        LocalDate inicio = de != null ? de : fim.minusDays(30);
+        if (inicio.isAfter(fim)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data inicial (de) precisa ser antes da final (ate).");
+        }
+        String termo = q == null ? "" : semAcento(q.trim());
+        return maquinas.movimentacoesEntre(inicio.atStartOfDay(), fim.plusDays(1).atStartOfDay()).stream()
+                .filter(m -> termo.isEmpty() || semAcento(String.join(" ", m.nSemin(), m.de(), m.para(), m.motivo(), m.tecnico(),
+                        m.chamado() == null ? "" : m.chamado())).contains(termo))
+                .map(m -> new LinhaMovimentacao(m, maquinas.porNSemin(m.nSemin()).map(x -> x.tipo() + " " + x.modelo()).orElse("")))
+                .toList();
     }
 
     @GetMapping

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type Notificacao = { id: string; texto: string; quando: string }
+/** chamado = aviso de prazo: abrir a notificação abre o chamado (sem ele, abre o Calendário). */
+export type Notificacao = { id: string; texto: string; quando: string; chamado?: string }
 
 type Props = {
   caminho: string[]
   perfil: string
   editando: boolean
-  /** Lembretes do calendário (e, mais tarde, avisos de chamados). */
+  /** Lembretes do calendário e avisos de prazo dos chamados. */
   notificacoes: Notificacao[]
   aoAbrirNotificacao: (n: Notificacao) => void
 }
@@ -59,7 +60,17 @@ export function Topo({ caminho, perfil, editando, notificacoes, aoAbrirNotificac
           aria-expanded={sinoAberto}
           onClick={() => setSinoAberto((aberto) => !aberto)}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           </svg>

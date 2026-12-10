@@ -19,10 +19,25 @@ export type Filtro = {
 /** A lista abre nos Abertos dos últimos 30 dias. */
 export const FILTRO_INICIAL: Filtro = { status: 'Aberto', periodo: '30', de: '', ate: '', secretaria: '', tecnico: '', busca: '' }
 
-export type DadosFormulario = { status: StatusChamado; anotacao: string; data: string; hora: string; tecnico: string }
+export type DadosFormulario = {
+  status: StatusChamado
+  anotacao: string
+  data: string
+  hora: string
+  tecnico: string
+  /** "Houve movimentação de equipamento": a máquina, para onde foi e por quê. */
+  mov: boolean
+  movSemin: string
+  movDestino: string
+  movMotivo: string
+}
 
 /** Como o formulário começa (maquete: ffPara): Em andamento, agora, e o técnico do chamado. */
 export function formularioNovo(c: Chamado, agora: number): DadosFormulario {
   const d = new Date(agora)
-  return { status: 'Em andamento', anotacao: '', data: isoData(d), hora: isoHora(d), tecnico: c.tecnico ?? '' }
+  return {
+    status: 'Em andamento', anotacao: '', data: isoData(d), hora: isoHora(d), tecnico: c.tecnico ?? '',
+    // a máquina do chamado já vem sugerida
+    mov: false, movSemin: c.nSemin ?? '', movDestino: '', movMotivo: '',
+  }
 }

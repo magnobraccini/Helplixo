@@ -31,3 +31,16 @@ export function servidorFalso(rotas: Record<string, Rota>) {
 export const SAUDE_OK: Record<string, Rota> = {
   'GET /api/saude': () => ({ corpo: { status: 'ok', sistema: 'Helplixo Web', agora: '2026-11-26T10:00' } }),
 }
+
+/** As listas mestres (GET /api/cadastros), iguais às de exemplo do servidor. */
+export const LISTAS_OK: Record<string, Rota> = {
+  'GET /api/cadastros': () => ({
+    corpo: {
+      setores: ['Tributação - SEFAZ', 'Protocolo - SEAD', 'Informática - SMED'],
+      problemas: ['Impressora', 'Hardware'],
+      areas: ['Sup. Técnico', 'Redes'],
+      ocorrencias: ['Solicitação', 'Defeito'],
+      locais: ['Tributação - SEFAZ', 'Protocolo - SEAD', 'Informática - SMED', 'Depósito da TI', 'Assistência técnica'],
+    },
+  }),
+}

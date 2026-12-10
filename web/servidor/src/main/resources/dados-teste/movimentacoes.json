@@ -1,0 +1,7 @@
+[
+  { "nSemin": "IM04", "de": "Tributação - SEFAZ", "para": "Assistência técnica", "motivo": "Erro no fusor; enviada para conserto", "quando": "2026-11-25T09:30:00", "tecnico": "Diego", "chamado": "177456" },
+  { "nSemin": "EC775", "de": "Assistência técnica", "para": "Depósito da TI", "motivo": "Voltou do conserto (fonte trocada)", "quando": "2026-11-23T10:40:00", "tecnico": "Magno", "chamado": "" },
+  { "nSemin": "MN11", "de": "Recursos Humanos - SEAD", "para": "Assistência técnica", "motivo": "Tela piscando; enviado para conserto", "quando": "2026-11-20T10:10:00", "tecnico": "Diego", "chamado": "" },
+  { "nSemin": "MN15", "de": "Depósito da TI", "para": "Recursos Humanos - SEAD", "motivo": "Substitui o monitor com defeito (MN11)", "quando": "2026-11-20T10:00:00", "tecnico": "Diego", "chamado": "" },
+  { "nSemin": "NB02", "de": "Gabinete - GABINETE", "para": "Depósito da TI", "motivo": "Bateria esgotada; aguardando baixa", "quando": "2026-10-12T09:00:00", "tecnico": "Magno", "chamado": "" }
+]

@@ -26,10 +26,10 @@ export function definicaoDe(secao: Secao): DefinicaoSecao {
   return SECOES.find((s) => s.chave === secao) ?? SECOES[0]
 }
 
-/** Perfil de quem está usando. Provisório até existir o login (o servidor usa o cabeçalho X-Cargo). */
+/** Perfil quando a tela abre sem login (só nos testes de tela). Com login, o perfil vem da sessão. */
 export const PERFIL_PROVISORIO = 'Triagem'
 
-/** Quem é "você" em cada perfil, como na maquete (cargos). Provisório até existir o login. */
+/** Quem é "você" em cada perfil sem login (testes de tela), como na maquete. */
 export const PESSOA_DO_PERFIL: Record<string, string> = { 'Triagem': 'Lúcia', 'Técnico': 'Magno', 'Chefe de TI': 'Rafael' }
 
 /** Técnicos da equipe, como na maquete. Provisório até existir o cadastro de usuários no servidor. */

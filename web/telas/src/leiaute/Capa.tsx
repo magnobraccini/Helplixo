@@ -22,12 +22,16 @@ export function Capa({ cena, tema }: Props) {
     return () => window.clearInterval(relogio)
   }, [])
 
-  const paleta = tema === 'escuro' ? PALETAS_CAPA.noite : PALETAS_CAPA.papel
+  // Regra: no tema escuro, a capa usa a versão noturna. Exceção (07/12/2026): a do Início continua clara
+  // e só a janela do escritório mostra a noite.
+  const inicio = cena === 'inicio'
+  const paleta = tema === 'escuro' && !inicio ? PALETAS_CAPA.noite : PALETAS_CAPA.papel
+  const noiteNaCena = noite || (inicio && tema === 'escuro')
 
   return (
     <div className={cena === 'inicio' ? 'capa capa-inicio' : 'capa'} style={{ background: paleta.bg }} data-cena={cena}>
       <svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
-        <CenasCapa cena={cena} noite={noite} t={paleta} />
+        <CenasCapa cena={cena} noite={noiteNaCena} t={paleta} />
       </svg>
     </div>
   )

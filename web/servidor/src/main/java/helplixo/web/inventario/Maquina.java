@@ -46,6 +46,12 @@ public record Maquina(
     }
 
     /** Cópia com a baixa registrada (ou desfeita, com null) e a situação ajustada. */
+    /** Cópia com outra lista de softwares comerciais e de sistemas da prefeitura (PMSL). */
+    Maquina comSoftwares(List<Software> novosSoftwares, List<SistemaPmsl> novosSistemas) {
+        return new Maquina(nSemin, patrimonio, tipo, modelo, serie, processador, memoria, armazenamento, sistema, ip, mac,
+                local, usuario, situacao, observacao, compra, novosSoftwares, novosSistemas, consertos, baixa);
+    }
+
     Maquina comBaixa(Baixa novaBaixa, String novaSituacao) {
         return new Maquina(nSemin, patrimonio, tipo, modelo, serie, processador, memoria, armazenamento, sistema, ip, mac,
                 local, usuario, novaSituacao, observacao, compra, softwares, sistemasPmsl, consertos, novaBaixa);

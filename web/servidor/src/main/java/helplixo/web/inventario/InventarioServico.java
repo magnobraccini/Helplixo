@@ -1,6 +1,7 @@
 package helplixo.web.inventario;
 
 import helplixo.web.RegraVioladaException;
+import helplixo.web.banco.Transacao;
 import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.StatusChamado;
 import java.time.Clock;
@@ -31,8 +32,10 @@ public class InventarioServico {
     private final MaquinaRepositorio maquinas;
     private final ChamadoRepositorio chamados;
     private final Clock relogio;
+    private final Transacao transacao;
 
-    public InventarioServico(MaquinaRepositorio maquinas, ChamadoRepositorio chamados, Clock relogio) {
+    public InventarioServico(MaquinaRepositorio maquinas, ChamadoRepositorio chamados, Clock relogio, Transacao transacao) {
+        this.transacao = transacao;
         this.maquinas = maquinas;
         this.chamados = chamados;
         this.relogio = relogio;
@@ -79,8 +82,7 @@ public class InventarioServico {
         Maquina nova = new Maquina(nSemin, patrimonio, d.tipo(), d.modelo().trim(), limpo(d.serie()), limpo(d.processador()),
                 limpo(d.memoria()), limpo(d.armazenamento()), limpo(d.sistema()), limpo(d.ip()), limpo(d.mac()), d.local().trim(),
                 limpo(d.usuario()), situacaoDoLocal(d.local()), limpo(d.observacao()), d.compra(), List.of(), List.of(), List.of(), null);
-        maquinas.salvar(nova);
-        maquinas.registrar(new RegistroCadastro(nSemin, LocalDateTime.now(relogio), "Cadastro", "Máquina cadastrada.", quem));
+        gravar(nova, new RegistroCadastro(nSemin, LocalDateTime.now(relogio), "Cadastro", "Máquina cadastrada.", quem));
         return nova;
     }
 
@@ -107,8 +109,7 @@ public class InventarioServico {
 
         List<String> mudancas = diferencas(atual, nova);
         if (mudancas.isEmpty()) return new ResultadoEdicao(atual, mudancas);
-        maquinas.salvar(nova);
-        maquinas.registrar(new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro", String.join(" · ", mudancas), quem));
+        gravar(nova, new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro", String.join(" · ", mudancas), quem));
         return new ResultadoEdicao(nova, mudancas);
     }
 
@@ -165,6 +166,29 @@ public class InventarioServico {
 
     public Maquina movimentar(String nSemin, PedidoMovimentacao p) {
         Maquina atual = existente(nSemin);
+        List<String> erros = errosDaMovimentacao(atual, p);
+        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+        return aplicarMovimentacao(atual, p);
+    }
+
+    /**
+     * Confere uma movimentação sem gravar nada (o fechamento do chamado usa isto para conferir tudo antes de salvar).
+     * Máquina que não existe vira erro de regra, não 404.
+     */
+    public List<String> conferirMovimentacao(String nSemin, PedidoMovimentacao p) {
+        String codigo = nSemin == null ? "" : nSemin.trim().toUpperCase();
+        if (codigo.isEmpty()) return new ArrayList<>(List.of("Informe o Nº Semin da máquina movimentada."));
+        return maquinas.porNSemin(codigo)
+                .map(m -> errosDaMovimentacao(m, p))
+                .orElseGet(() -> {
+                    List<String> erros = new ArrayList<>(List.of("A máquina " + codigo + " não está no inventário."));
+                    if (p.motivo() == null || p.motivo().isBlank()) erros.add("Informe o motivo da movimentação.");
+                    if (p.destino() == null || p.destino().isBlank()) erros.add("Escolha para onde ela foi.");
+                    return erros;
+                });
+    }
+
+    private List<String> errosDaMovimentacao(Maquina atual, PedidoMovimentacao p) {
         List<String> erros = new ArrayList<>();
         if (atual.baixada()) erros.add("A máquina " + atual.nSemin() + " foi baixada e não pode ser movimentada.");
         if (p.destino() == null || p.destino().isBlank()) erros.add("Escolha para onde ela foi.");
@@ -176,14 +200,56 @@ public class InventarioServico {
         if (p.chamado() != null && !p.chamado().isBlank() && chamados.porNumero(p.chamado().trim()).isEmpty()) {
             erros.add("O chamado " + p.chamado().trim() + " não existe.");
         }
-        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+        return erros;
+    }
 
+    private Maquina aplicarMovimentacao(Maquina atual, PedidoMovimentacao p) {
         String destino = p.destino().trim();
         Maquina nova = atual.noLocal(destino, situacaoDoLocal(destino));
-        maquinas.salvar(nova);
-        maquinas.registrar(new Movimentacao(atual.nSemin(), atual.local(), destino, p.motivo().trim(), p.quando(), p.tecnico().trim(),
+        gravar(nova, new Movimentacao(atual.nSemin(), atual.local(), destino, p.motivo().trim(), p.quando(), p.tecnico().trim(),
                 p.chamado() == null ? "" : p.chamado().trim()));
         return nova;
+    }
+
+    // ---------- softwares (maquete: adicionarSoft) ----------
+
+    /** Tipos de licença do software comercial, como na maquete. */
+    static final List<String> TIPOS_LICENCA = List.of("OEM", "Volume", "Assinatura", "Gratuito");
+
+    /** categoria: "comercial" (nome, licença, tipo) ou "pmsl" (nome, linguagem). Licença e linguagem vazias viram "—". */
+    public record PedidoSoftware(String categoria, String nome, String licenca, String tipo, String linguagem) {}
+
+    public Maquina adicionarSoftware(String nSemin, PedidoSoftware p, String quem) {
+        Maquina atual = existente(nSemin);
+        boolean pmsl = "pmsl".equals(p.categoria());
+        List<String> erros = new ArrayList<>();
+        if (!pmsl && !"comercial".equals(p.categoria())) erros.add("Escolha a categoria: software comercial ou PMSL.");
+        String nome = semNulo(p.nome());
+        if (nome.isEmpty()) erros.add("Informe o nome do software.");
+        boolean repetido = pmsl
+                ? atual.sistemasPmsl().stream().anyMatch(s -> s.nome().equalsIgnoreCase(nome))
+                : atual.softwares().stream().anyMatch(s -> s.nome().equalsIgnoreCase(nome));
+        if (!nome.isEmpty() && repetido) erros.add(nome + " já está cadastrado nesta máquina.");
+        String tipo = semNulo(p.tipo()).isEmpty() ? "OEM" : semNulo(p.tipo());
+        if (!pmsl && !TIPOS_LICENCA.contains(tipo)) erros.add("Escolha o tipo: " + String.join(", ", TIPOS_LICENCA) + ".");
+        if (!erros.isEmpty()) throw new RegraVioladaException(erros);
+
+        List<Maquina.Software> softwares = new ArrayList<>(atual.softwares());
+        List<Maquina.SistemaPmsl> sistemas = new ArrayList<>(atual.sistemasPmsl());
+        if (pmsl) sistemas.add(new Maquina.SistemaPmsl(nome, ouTraco(p.linguagem())));
+        else softwares.add(new Maquina.Software(nome, ouTraco(p.licenca()), tipo));
+        Maquina nova = atual.comSoftwares(softwares, sistemas);
+        gravar(nova, new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro",
+                (pmsl ? "Sistema PMSL adicionado: " : "Software adicionado: ") + nome + ".", quem));
+        return nova;
+    }
+
+    private static String semNulo(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static String ouTraco(String s) {
+        return s == null || s.isBlank() ? "—" : s.trim();
     }
 
     // ---------- baixa ----------
@@ -201,8 +267,7 @@ public class InventarioServico {
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
 
         Maquina nova = atual.comBaixa(new Maquina.Baixa(p.motivo(), obs, LocalDate.now(relogio), quem), "Baixada");
-        maquinas.salvar(nova);
-        maquinas.registrar(new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Baixa", p.motivo() + (obs.isEmpty() ? "" : ": " + obs), quem));
+        gravar(nova, new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Baixa", p.motivo() + (obs.isEmpty() ? "" : ": " + obs), quem));
         return nova;
     }
 
@@ -210,12 +275,26 @@ public class InventarioServico {
         Maquina atual = existente(nSemin);
         if (!atual.baixada()) throw new RegraVioladaException(List.of("A máquina " + atual.nSemin() + " não está baixada."));
         Maquina nova = atual.comBaixa(null, situacaoDoLocal(atual.local()));
-        maquinas.salvar(nova);
-        maquinas.registrar(new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro", "Baixa desfeita.", quem));
+        gravar(nova, new RegistroCadastro(atual.nSemin(), LocalDateTime.now(relogio), "Cadastro", "Baixa desfeita.", quem));
         return nova;
     }
 
     // ---------- ajudantes ----------
+
+    /** A máquina e a linha do histórico entram juntas (tudo ou nada). */
+    private void gravar(Maquina nova, RegistroCadastro registro) {
+        transacao.executar(() -> {
+            maquinas.salvar(nova);
+            maquinas.registrar(registro);
+        });
+    }
+
+    private void gravar(Maquina nova, Movimentacao movimentacao) {
+        transacao.executar(() -> {
+            maquinas.salvar(nova);
+            maquinas.registrar(movimentacao);
+        });
+    }
 
     private Maquina existente(String nSemin) {
         return maquinas.porNSemin(nSemin)

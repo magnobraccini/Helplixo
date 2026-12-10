@@ -13,8 +13,21 @@ export class ErroDaApi extends Error {
   }
 }
 
+// A chave da sessão (login) vai em todo pedido. Quando o servidor responde 401, a sessão venceu ou não existe:
+// quem cuida do login (Portaria) é avisado e volta para a tela de entrada.
+let chaveDaSessao: string | null = null
+let aoPerderSessao: (() => void) | null = null
+
+export function usarSessao(chave: string | null, quandoPerder: (() => void) | null = null) {
+  chaveDaSessao = chave
+  aoPerderSessao = quandoPerder
+}
+
 export async function pedir<T>(url: string, opcoes?: RequestInit): Promise<T> {
-  const resposta = await fetch(url, opcoes)
+  const cabecalhos = new Headers(opcoes?.headers)
+  if (chaveDaSessao && !cabecalhos.has('Authorization')) cabecalhos.set('Authorization', `Bearer ${chaveDaSessao}`)
+  const resposta = await fetch(url, { ...opcoes, headers: cabecalhos })
+  if (resposta.status === 401 && chaveDaSessao && !url.startsWith('/api/sessao/entrar')) aoPerderSessao?.()
   if (!resposta.ok) {
     throw new ErroDaApi(resposta.status, await lerErros(resposta))
   }

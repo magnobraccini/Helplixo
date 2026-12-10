@@ -1,85 +1,15 @@
 // GERADO a partir de web/docs/maquete-v32.dc.html (linhas 101–420) — não edite à mão.
+// Exceção: a cena do Início foi redesenhada à mão e mora em CenaInicio.tsx.
 // As cenas ilustradas da capa, uma por aba. Cores vindas da paleta da capa (CapaPaleta).
-import type { CapaPaleta, Cena } from './capaPaletas'
+import { FUNDO_INICIO, type CapaPaleta, type Cena } from './capaPaletas'
+import { CenaInicio } from './CenaInicio'
 
 export function CenasCapa({ cena, noite, t }: { cena: Cena; noite: boolean; t: CapaPaleta }) {
   return (
     <>
-      {/* INÍCIO: panorama com colinas, sol/lua e o macaco atendendo */}
-      {cena === 'inicio' && (<>
-      <g>
-      <path d="M0 214 C180 160 340 196 520 176 C700 156 820 206 1000 186 C1180 166 1320 196 1440 176 L1440 300 L0 300 Z" fill={t.sage} opacity="0.5" />
-      <path d="M0 262 C220 222 420 252 640 238 C860 224 1060 264 1260 246 C1340 240 1400 242 1440 238 L1440 300 L0 300 Z" fill={t.sage} stroke={t.ink} strokeWidth="2.6" strokeLinejoin="round" />
-      <g fill={t.card} stroke={t.ink} strokeWidth="2.4" strokeLinejoin="round">
-      <path d="M560 86 C560 68 582 62 596 72 C604 56 632 56 638 74 C654 72 664 86 654 98 L566 98 C556 98 554 88 560 86 Z" />
-      <path d="M1290 214 C1290 200 1308 196 1318 204 C1324 192 1346 192 1350 206 C1362 204 1370 216 1362 224 L1296 224 C1288 224 1286 216 1290 214 Z" />
-      </g>
-      <g fill="none" stroke={t.ink} strokeWidth="2.4" strokeLinecap="round">
-      <path d="M700 70 q10 -10 20 0 q10 -10 20 0" /><path d="M752 92 q8 -8 16 0 q8 -8 16 0" />
-      <path d="M300 40 C400 18 470 60 560 34" strokeDasharray="1 10" opacity="0.5" />
-      </g>
-      {/* ZENAS: o macaco do Helplixo, de headset, segurando o café com as duas mãos */}
-      <path d="M896 250 C856 176 896 66 990 54 C1094 42 1162 108 1142 182 C1126 244 1050 276 966 272 C934 270 910 264 896 250 Z" fill={t.blobA} />
-      <path d="M960 288 C912 296 886 266 900 240 C912 220 940 226 936 246" fill="none" stroke={t.skin} strokeWidth="9" strokeLinecap="round" transform="translate(5 5)" />
-      <path d="M960 288 C912 296 886 266 900 240 C912 220 940 226 936 246" fill="none" stroke={t.ink} strokeWidth="2.6" strokeLinecap="round" />
-      <g transform="translate(6 6)">
-      <path d="M950 300 C946 250 968 212 1012 210 C1056 212 1078 250 1074 300 Z" fill={t.blobB} />
-      <circle cx="940" cy="146" r="22" fill={t.skin} /><circle cx="1084" cy="146" r="22" fill={t.skin} />
-      <path d="M950 142 C948 100 980 76 1014 77 C1050 78 1076 104 1074 144 C1072 184 1046 204 1012 203 C976 202 952 182 950 142 Z" fill={t.skin} />
-      <path d="M974 154 C970 126 992 116 1012 130 C1032 116 1054 126 1050 154 C1048 182 1030 194 1012 194 C994 194 976 182 974 154 Z" fill={t.mask} />
-      <rect x="926" y="122" width="20" height="38" rx="9" fill={t.sage} /><rect x="1078" y="122" width="20" height="38" rx="9" fill={t.sage} />
-      <path d="M838 220 C816 212 808 192 814 182 C832 188 842 202 838 220 Z" fill={t.sage} />
-      <path d="M848 196 C866 182 884 186 888 196 C872 206 858 206 848 196 Z" fill={t.sage} />
-      </g>
-      <g fill="none" stroke={t.ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M950 300 C946 250 968 212 1012 210 C1056 212 1078 250 1074 300" />
-      <path d="M986 214 Q1012 230 1038 214" />
-      <circle cx="940" cy="146" r="22" /><circle cx="940" cy="146" r="10" />
-      <circle cx="1084" cy="146" r="22" /><circle cx="1084" cy="146" r="10" />
-      <path d="M950 142 C948 100 980 76 1014 77 C1050 78 1076 104 1074 144 C1072 184 1046 204 1012 203 C976 202 952 182 950 142 Z" />
-      <path d="M992 84 C998 74 1006 80 1010 72 C1014 82 1024 76 1028 86" />
-      <path d="M974 154 C970 126 992 116 1012 130 C1032 116 1054 126 1050 154 C1048 182 1030 194 1012 194 C994 194 976 182 974 154 Z" />
-      <path d="M998 176 Q1012 188 1026 176" />
-      <path d="M942 132 C946 58 1078 58 1082 132" strokeWidth="3.4" />
-      <rect x="926" y="122" width="20" height="38" rx="9" /><rect x="1078" y="122" width="20" height="38" rx="9" />
-      <path d="M934 158 C928 192 954 206 984 198" />
-      <path d="M850 280 C846 236 854 200 866 166" />
-      <path d="M838 220 C816 212 808 192 814 182 C832 188 842 202 838 220 Z" />
-      <path d="M848 196 C866 182 884 186 888 196 C872 206 858 206 848 196 Z" />
-      </g>
-      {/* braços, mãos e xícara: na frente do corpo, com preenchimento no lugar */}
-      <g stroke={t.ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M958 226 C944 252 958 278 994 274 L998 258 C978 260 970 250 976 236 Z" fill={t.skin} />
-      <path d="M1066 226 C1080 252 1066 278 1030 274 L1026 258 C1046 260 1054 250 1048 236 Z" fill={t.skin} />
-      <path d="M992 236 L995 272 Q997 282 1008 282 L1016 282 Q1027 282 1029 272 L1032 236 Z" fill={t.card} />
-      <path d="M992 246 H1032" fill="none" opacity="0.5" />
-      <path d="M1031 244 C1046 244 1046 266 1029 264" fill="none" />
-      <ellipse cx="994" cy="264" rx="10" ry="9" fill={t.mask} />
-      <ellipse cx="1030" cy="264" rx="10" ry="9" fill={t.mask} />
-      <path d="M1004 228 C998 218 1010 212 1004 202" fill="none" />
-      <path d="M1020 228 C1014 218 1026 212 1020 202" fill="none" opacity="0.8" />
-      </g>
-      <g fill={t.ink}>
-      <circle cx="996" cy="146" r="4.6" /><circle cx="1028" cy="146" r="4.6" />
-      <circle cx="1006" cy="166" r="2.2" /><circle cx="1018" cy="166" r="2.2" />
-      <circle cx="986" cy="198" r="5.5" />
-      <path d="M500 150 L502 158 L510 160 L502 162 L500 170 L498 162 L490 160 L498 158 Z" opacity="0.6" />
-      </g>
-      <text x="1108" y="232" fontFamily="Caveat, cursive" fontSize="30" fontWeight="600" fill={t.ink}>Zenas</text>
-      <path d="M1104 222 C1090 214 1084 206 1086 194" fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M1080 200 L1086 192 L1093 199" fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      {noite && (<>
-      <path d="M800 70 A30 30 0 1 0 828 112 A23 23 0 1 1 800 70 Z" fill={t.blobA} stroke={t.ink} strokeWidth="2.6" strokeLinejoin="round" />
-      </>)}
-      {!noite && (<>
-      <g stroke={t.ink} strokeWidth="2.6" strokeLinecap="round">
-      <circle cx="812" cy="96" r="24" fill={t.blobA} />
-      <path d="M812 58v-12M812 146v-12M774 96h-12M862 96h-12M785 69l-8-8M847 131l-8-8M785 123l-8 8M847 61l-8 8" />
-      </g>
-      </>)}
-      </g>
-      </>)}
-      
+      {/* INÍCIO: o Zenas trabalhando na mesa (desenho novo de 07/12/2026, em CenaInicio.tsx) */}
+      {cena === 'inicio' && <CenaInicio t={t} noite={noite} fundo={FUNDO_INICIO} />}
+
       {/* PROCESSOS: uma trilha com pedras numeradas até a bandeira */}
       {cena === 'processos' && (<>
       <g>

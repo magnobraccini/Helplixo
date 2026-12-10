@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ErroDaApi } from '../api/cliente'
 import { adicionarExterno, adicionarInterno } from '../api/contatos'
-import { SETORES } from '../inventario/regras'
+import { comAtual, useListas } from '../cadastros/useListas'
 
 type Props = {
   tipo: 'internos' | 'externos'
@@ -22,6 +22,7 @@ export function FormContato({ tipo, chave, categorias, aoSalvar, aoCancelar }: P
   const [x, setX] = useState(EXTERNO)
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
+  const listas = useListas()
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -71,7 +72,7 @@ export function FormContato({ tipo, chave, categorias, aoSalvar, aoCancelar }: P
             Setor *
             <select value={i.setor} onChange={(e) => (setErros([]), setI({ ...i, setor: e.target.value }))}>
               <option value="">Escolha…</option>
-              {SETORES.map((s) => (
+              {comAtual(listas.setores, i.setor).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

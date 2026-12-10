@@ -1,7 +1,8 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type { Chamado } from '../api/chamados'
 import { fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { Filtro, FiltroStatus } from './estado'
+import { baixarArquivo, csvDosChamados, nomeDoCsv } from './documentos'
 import { CORES_STATUS, PERIODOS, minutosDoChamado, reincidencias, secretariaDe, type Periodo } from './regras'
 
 const ABAS_STATUS: { chave: FiltroStatus; nome: string }[] = [
@@ -26,6 +27,18 @@ type Props = {
   aoVerDetalhes: (numero: string) => void
   aoAtualizar: (numero: string) => void
   aoAbrirMaquina: (nSemin: string) => void
+  /** Números marcados para o PDF (continuam marcados ao abrir um chamado e voltar). */
+  selecionados: string[]
+  aoMudarSelecao: (numeros: string[]) => void
+  aoGerarPdf: () => void
+  avisar: (mensagem: string) => void
+  /** Na barra das abas, à direita (o "Registrar chamado"). */
+  acaoNaBarra?: ReactNode
+  /** Técnico e Chefe de TI trocam o técnico na própria linha (menos nos fechados). */
+  podeTrocarTecnico?: boolean
+  aoTrocarTecnico?: (numero: string, tecnico: string) => void
+  /** Entre os filtros e a lista (o formulário de registro ou o aviso de permissão). */
+  antesDaLista?: ReactNode
 }
 
 export function ListaChamados(p: Props) {
@@ -50,6 +63,18 @@ export function ListaChamados(p: Props) {
     `${visiveis.length} chamado(s) ${p.textoPeriodo}` +
     (nc > 0 ? ` · ${visiveis.length - nc} contam nas estatísticas, ${nc} fora (não computável).` : ' · todos contam nas estatísticas.')
 
+  const marcados = new Set(p.selecionados)
+  const todosMarcados = visiveis.length > 0 && visiveis.every((c) => marcados.has(c.numero))
+  const marcar = (numero: string) => p.aoMudarSelecao(marcados.has(numero) ? p.selecionados.filter((n) => n !== numero) : [...p.selecionados, numero])
+  const marcarTodos = () => {
+    const daLista = new Set(visiveis.map((c) => c.numero))
+    p.aoMudarSelecao(todosMarcados ? p.selecionados.filter((n) => !daLista.has(n)) : [...new Set([...p.selecionados, ...daLista])])
+  }
+  const exportar = () => {
+    baixarArquivo(nomeDoCsv(p.agora), csvDosChamados(visiveis, p.agora), 'text/csv;charset=utf-8')
+    p.avisar(`Lista com ${visiveis.length} chamado(s) baixada para abrir no Excel.`)
+  }
+
   const alternar = (numero: string) => setExpandidos((e) => ({ ...e, [numero]: !e[numero] }))
 
   return (
@@ -62,6 +87,8 @@ export function ListaChamados(p: Props) {
             </button>
           ))}
         </div>
+        <span className="espaco" />
+        {p.acaoNaBarra}
       </div>
 
       <div className="filtros">
@@ -116,6 +143,8 @@ export function ListaChamados(p: Props) {
         </label>
       </div>
 
+      {p.antesDaLista}
+
       {p.erro && (
         <p role="alert" className="caixa-erro">
           {p.erro}
@@ -124,12 +153,23 @@ export function ListaChamados(p: Props) {
 
       <div className="chamados-resumo">
         <span role="status">{p.carregando ? 'Carregando chamados…' : resumo}</span>
+        <span className="espaco" />
+        <span className="selecao-info">{p.selecionados.length ? `${p.selecionados.length} selecionado(s)` : 'Marque chamados para gerar PDF'}</span>
+        <button type="button" className="botao-pequeno botao-pequeno-principal" disabled={p.selecionados.length === 0} onClick={p.aoGerarPdf}>
+          Gerar PDF dos selecionados
+        </button>
+        <button type="button" className="botao-pequeno" disabled={visiveis.length === 0} onClick={exportar}>
+          Lista em Excel
+        </button>
       </div>
 
       <div className="tabela-rolagem">
         <table className="tabela-chamados">
           <thead>
             <tr>
+              <th className="col-sel">
+                <input type="checkbox" aria-label="Selecionar todos os chamados da lista" checked={todosMarcados} onChange={marcarTodos} />
+              </th>
               <th>Nº</th>
               <th>Nº Semin</th>
               <th>Setor - Secretaria</th>
@@ -158,6 +198,9 @@ export function ListaChamados(p: Props) {
               return (
                 <Fragment key={c.numero}>
                   <tr className="linha-chamado" onClick={() => alternar(c.numero)} title={`Mostrar ou esconder a descrição do chamado ${c.numero}`}>
+                    <td className="col-sel" onClick={(e) => e.stopPropagation()}>
+                      <input type="checkbox" aria-label={`Selecionar chamado ${c.numero}`} checked={marcados.has(c.numero)} onChange={() => marcar(c.numero)} />
+                    </td>
                     <td className="nowrap">
                       <button
                         type="button"
@@ -201,7 +244,25 @@ export function ListaChamados(p: Props) {
                     <td>{c.setor}</td>
                     <td>{c.contato}</td>
                     <td className="apagado">{c.problema}</td>
-                    <td>{c.tecnico || '—'}</td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      {p.podeTrocarTecnico && c.status !== 'Fechado' ? (
+                        <select
+                          className="select-tecnico"
+                          aria-label={`Técnico do chamado ${c.numero}`}
+                          value={c.tecnico ?? ''}
+                          onChange={(e) => p.aoTrocarTecnico?.(c.numero, e.target.value)}
+                        >
+                          <option value="">—</option>
+                          {[...new Set([...p.tecnicos, ...(c.tecnico ? [c.tecnico] : [])])].map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        c.tecnico || '—'
+                      )}
+                    </td>
                     <td className="nowrap">
                       <span className="pilula-status" style={{ background: cores.fundo, color: cores.texto }}>
                         {c.status}
@@ -223,7 +284,7 @@ export function ListaChamados(p: Props) {
                   </tr>
                   {aberto && (
                     <tr className="linha-descricao">
-                      <td colSpan={11}>
+                      <td colSpan={12}>
                         <div className="descricao-cartao">
                           <p className="descricao-texto">{c.descricao}</p>
                           {c.observacao && <p className="descricao-obs">Observação: {c.observacao}</p>}

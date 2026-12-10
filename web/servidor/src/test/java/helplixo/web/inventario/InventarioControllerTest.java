@@ -90,12 +90,13 @@ class InventarioControllerTest {
     }
 
     @Test
-    void historicoJuntaChamadosEConsertosDoMaisNovoParaOMaisAntigo() throws Exception {
+    void historicoJuntaChamadosMovimentacoesEConsertosDoMaisNovoParaOMaisAntigo() throws Exception {
+        // IM04: movimentação de exemplo (25/11 09:30, ligada ao 177456), o chamado 177456, o 177449 e um conserto.
         mvc.perform(get("/api/inventario/im04"))
                 .andExpect(jsonPath("$.maquina.nSemin", is("IM04")))
-                .andExpect(jsonPath("$.historico", hasSize(3)))
-                .andExpect(jsonPath("$.historico[*].referencia", contains("177456", "177449", null)))
-                .andExpect(jsonPath("$.historico[2].tipo", is("Conserto")));
+                .andExpect(jsonPath("$.historico", hasSize(4)))
+                .andExpect(jsonPath("$.historico[*].tipo", contains("Movimentação", "Chamado", "Chamado", "Conserto")))
+                .andExpect(jsonPath("$.historico[*].referencia", contains("177456", "177456", "177449", null)));
     }
 
     @Test

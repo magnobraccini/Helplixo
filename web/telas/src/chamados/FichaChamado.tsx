@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
-import type { Chamado } from '../api/chamados'
+import type { Chamado, QuemRegistra } from '../api/chamados'
+import { AnexosDoDono } from '../arquivos/AnexosDoDono'
 import { duracao, fmt, fmtData, instante, isoHora } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { FormResultado } from './FormResultado'
 import { HistoricoMaquina } from './HistoricoMaquina'
+import { PrazoDoChamado } from './PrazoDoChamado'
+import { ProcessosParecidos } from './ProcessosParecidos'
 import { CORES_STATUS, coresUrgencia } from './regras'
 
 export type AbaChamado = 'dados' | 'resultado' | 'historico'
@@ -19,14 +22,28 @@ type Props = {
   aba: AbaChamado
   aoTrocarAba: (aba: AbaChamado) => void
   aoVoltar: () => void
+  aoGerarPdf: () => void
+  /** Presente quando quem usa pode assumir (Técnico e Chefe de TI). */
+  aoAssumir?: () => void
+  podeMovimentar?: boolean
+  /** Abre um processo sugerido em "Processos parecidos". */
+  aoAbrirProcesso?: (id: string) => void
+  /** Técnico e Chefe de TI: transforma o atendimento num rascunho de processo. */
+  aoVirarProcesso?: () => void
   formulario: DadosFormulario
   aoMudarFormulario: (d: DadosFormulario) => void
   aoSalvar: (salvo: Chamado, mensagem: string) => void
+  /** Pausa ou retomada do prazo: atualiza o chamado sem mexer no formulário da aba Resultado. */
+  aoMudarPrazo: (c: Chamado, mensagem: string) => void
   aoAbrirChamado: (numero: string) => void
   aoAbrirMaquina: (nSemin: string) => void
   tecnicos: string[]
   agora: number
+  /** Quem usa: decide quem pode anexar e apagar anexos (o servidor confere de novo). */
+  quem: QuemRegistra
 }
+
+const CHEFE = 'Chefe de TI'
 
 export function FichaChamado(p: Props) {
   const c = p.chamado
@@ -39,6 +56,20 @@ export function FichaChamado(p: Props) {
       <div className="ficha-barra">
         <button type="button" className="link-voltar" onClick={p.aoVoltar}>
           ← Voltar para Chamados
+        </button>
+        <span className="espaco" />
+        {p.aoAssumir && c.status === 'Aberto' && (
+          <button type="button" className="botao botao-assumir" onClick={p.aoAssumir}>
+            Assumir chamado
+          </button>
+        )}
+        {p.aoVirarProcesso && (
+          <button type="button" className="botao" onClick={p.aoVirarProcesso}>
+            Virar processo
+          </button>
+        )}
+        <button type="button" className="botao" onClick={p.aoGerarPdf}>
+          Gerar PDF
         </button>
       </div>
 
@@ -67,6 +98,7 @@ export function FichaChamado(p: Props) {
                 </span>
               )}
             </div>
+            <PrazoDoChamado chamado={c} quem={p.quem} aoMudar={p.aoMudarPrazo} />
             <h2 className="ficha-problema">{c.problema}</h2>
             <p className="ficha-descricao">{c.descricao}</p>
             <dl className="propriedades">
@@ -89,6 +121,13 @@ export function FichaChamado(p: Props) {
               <span className="apagado">Observação: </span>
               {c.observacao || '—'}
             </p>
+            <AnexosDoDono
+              dono={{ tipo: 'chamado', numero: c.numero }}
+              podeEnviar={c.status !== 'Fechado' || p.quem.cargo === CHEFE}
+              motivoSemEnvio="O chamado está fechado: só o Chefe de TI anexa arquivos nele."
+              podeApagar={(a) => p.quem.cargo === CHEFE || (c.status !== 'Fechado' && a.quem.toLowerCase() === p.quem.usuario.toLowerCase())}
+              cabecalhos={{ 'X-Usuario': p.quem.usuario, 'X-Cargo': p.quem.cargo }}
+            />
           </>
         )}
 
@@ -133,12 +172,17 @@ export function FichaChamado(p: Props) {
               tecnicos={p.tecnicos}
               agora={p.agora}
               aoSalvar={p.aoSalvar}
+              podeMovimentar={p.podeMovimentar}
             />
           </>
         )}
 
         {p.aba === 'historico' && <HistoricoMaquina key={c.numero} numero={c.numero} nSemin={c.nSemin || null} aoAbrirChamado={p.aoAbrirChamado} />}
       </div>
+
+      {p.aba !== 'historico' && p.aoAbrirProcesso && (
+        <ProcessosParecidos texto={`${c.problema} ${c.descricao}`} aoAbrirProcesso={p.aoAbrirProcesso} />
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Chamado, StatusChamado } from './api/chamados'
+import { listarAvisosDePrazo, type AvisoPrazo, type Chamado, type StatusChamado } from './api/chamados'
 import { buscarSaude } from './api/saude'
 import { FILTRO_INICIAL, type Filtro } from './chamados/estado'
 import type { AbaChamado } from './chamados/FichaChamado'
@@ -10,23 +10,26 @@ import type { AbaMaquina } from './inventario/FichaMaquina'
 import { TelaInventario } from './inventario/TelaInventario'
 import type { DetalheProcesso } from './api/processos'
 import { TelaProcessos } from './processos/TelaProcessos'
+import type { Rascunho } from './processos/EditorProcesso'
+import { rascunhoDoChamado } from './processos/rascunho'
 import { TelaContatos, type Visao as VisaoContatos } from './contatos/TelaContatos'
 import { BuscaGlobal } from './busca/BuscaGlobal'
 import type { Destino } from './busca/grupos'
 import { listarLembretes, type Lembrete } from './api/calendario'
 import { faltaTexto } from './calendario/regras'
 import { TelaCalendario } from './calendario/TelaCalendario'
+import { TelaFerramentas } from './ferramentas/TelaFerramentas'
 import type { Notificacao } from './leiaute/Topo'
 import { Configuracoes } from './configuracoes/Configuracoes'
 import { SenhaEdicao } from './configuracoes/SenhaEdicao'
 import { useEdicao } from './edicao/useEdicao'
-import { CabecalhoPagina } from './leiaute/CabecalhoPagina'
 import { Capa } from './leiaute/Capa'
 import { Lateral } from './leiaute/Lateral'
 import { Topo } from './leiaute/Topo'
 import { useAvisoRapido } from './leiaute/useAvisoRapido'
 import './leiaute/leiaute.css'
 import { definicaoDe, PERFIL_PROVISORIO, PESSOA_DO_PERFIL, TECNICOS_PROVISORIOS, type Secao } from './secoes'
+import { listarTecnicos, type Usuario } from './api/sessao'
 import { useTema } from './tema/useTema'
 import { lerRecentes, registrarRecente, type Recente } from './util/recentes'
 import { useAgora } from './util/useAgora'
@@ -37,7 +40,13 @@ type Dialogo = 'nenhum' | 'configuracoes' | 'senha' | 'busca'
 type EstadoChamados = { aberto: string | null; aba: AbaChamado }
 type EstadoInventario = { aberta: string | null; aba: AbaMaquina }
 
-function App() {
+type Props = {
+  /** Quem entrou (login). Sem login (nos testes de tela), vale o perfil provisório: Triagem, Lúcia. */
+  usuario?: Usuario
+  aoSair?: () => void
+}
+
+function App({ usuario, aoSair }: Props = {}) {
   const [secao, setSecao] = useState<Secao>('inicio')
   const [dialogo, setDialogo] = useState<Dialogo>('nenhum')
   const [servidorFora, setServidorFora] = useState(false)
@@ -45,6 +54,7 @@ function App() {
   const [filtroChamados, setFiltroChamados] = useState<Filtro>(FILTRO_INICIAL)
   const [inventario, setInventario] = useState<EstadoInventario>({ aberta: null, aba: 'ident' })
   const [processoAberto, setProcessoAberto] = useState<string | null>(null)
+  const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [recentes, setRecentes] = useState<Recente[]>(lerRecentes)
   // A busca única pode abrir os Contatos já filtrados; a contagem troca a `key` e recomeça a tela.
   const [contatosInicio, setContatosInicio] = useState<{ visao: VisaoContatos; q: string; vez: number }>({ visao: 'internos', q: '', vez: 0 })
@@ -55,7 +65,21 @@ function App() {
   const def = definicaoDe(secao)
   const [lembretes, setLembretes] = useState<Lembrete[]>([])
   const [recargaLembretes, setRecargaLembretes] = useState(0)
-  const quem = { usuario: PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO, cargo: PERFIL_PROVISORIO }
+  const perfil = usuario?.cargo ?? PERFIL_PROVISORIO
+  const eu = usuario?.nome ?? PESSOA_DO_PERFIL[perfil] ?? perfil
+  // Os técnicos vêm do cadastro de usuários do servidor; até chegarem, a lista provisória.
+  const [tecnicos, setTecnicos] = useState<string[]>(TECNICOS_PROVISORIOS)
+  useEffect(() => {
+    if (!usuario) return
+    let ativo = true
+    listarTecnicos()
+      .then((l) => ativo && l.length > 0 && setTecnicos(l))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [usuario])
+  const quem = { usuario: eu, cargo: perfil }
 
   // Lembretes do calendário: aparecem só no sino. Confere a cada minuto e depois de cada mudança.
   useEffect(() => {
@@ -67,7 +91,28 @@ function App() {
       ativo = false
     }
   }, [agora, recargaLembretes])
-  const notificacoes: Notificacao[] = lembretes.map((l) => ({ id: `${l.id}-${l.inicio}`, texto: l.texto, quando: faltaTexto(l.faltaMinutos) }))
+  // Prazo dos chamados: o técnico vê os dele; o Chefe de TI, todos. Também confere a cada minuto.
+  const [avisosPrazo, setAvisosPrazo] = useState<AvisoPrazo[]>([])
+  const avisaPrazo = !!usuario && (perfil === 'Técnico' || perfil === 'Chefe de TI')
+  useEffect(() => {
+    if (!avisaPrazo) return
+    let ativo = true
+    listarAvisosDePrazo({ usuario: eu, cargo: perfil })
+      .then((l) => ativo && setAvisosPrazo(l))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [agora, avisaPrazo, eu, perfil])
+  const notificacoes: Notificacao[] = [
+    ...(avisaPrazo ? avisosPrazo : []).map((a) => ({
+      id: `prazo-${a.numero}-${a.situacao}`,
+      texto: a.texto,
+      quando: a.situacao === 'atrasado' ? 'prazo vencido' : 'vence logo',
+      chamado: a.numero,
+    })),
+    ...lembretes.map((l) => ({ id: `${l.id}-${l.inicio}`, texto: l.texto, quando: faltaTexto(l.faltaMinutos) })),
+  ]
 
   // Confere uma vez se o servidor está no ar; se não estiver, a página avisa.
   useEffect(() => {
@@ -122,16 +167,38 @@ function App() {
 
   const visitarChamado = useCallback((c: Chamado) => {
     setRecentes(
-      registrarRecente({ tipo: 'chamado', id: c.numero, titulo: `Chamado ${c.numero} · ${c.problema}`, local: `Chamados · ${c.setor}`, quando: Date.now() }),
+      registrarRecente({
+        tipo: 'chamado',
+        id: c.numero,
+        titulo: `Chamado ${c.numero} · ${c.problema}`,
+        local: `Chamados · ${c.setor}`,
+        quando: Date.now(),
+      }),
     )
   }, [])
 
   const visitarMaquina = useCallback((m: Maquina) => {
-    setRecentes(registrarRecente({ tipo: 'maquina', id: m.nSemin, titulo: `${m.nSemin} · ${m.tipo} ${m.modelo}`, local: `Inventário · ${m.local}`, quando: Date.now() }))
+    setRecentes(
+      registrarRecente({
+        tipo: 'maquina',
+        id: m.nSemin,
+        titulo: `${m.nSemin} · ${m.tipo} ${m.modelo}`,
+        local: `Inventário · ${m.local}`,
+        quando: Date.now(),
+      }),
+    )
   }, [])
 
   const visitarProcesso = useCallback((d: DetalheProcesso) => {
-    setRecentes(registrarRecente({ tipo: 'processo', id: d.processo.id, titulo: d.processo.titulo, local: d.caminho.join(' › ') || 'Processos', quando: Date.now() }))
+    setRecentes(
+      registrarRecente({
+        tipo: 'processo',
+        id: d.processo.id,
+        titulo: d.processo.titulo,
+        local: d.caminho.join(' › ') || 'Processos',
+        quando: Date.now(),
+      }),
+    )
   }, [])
 
   const abrirProcesso = (id: string) => {
@@ -170,10 +237,10 @@ function App() {
       <div className="conteudo">
         <Topo
           caminho={caminho}
-          perfil={PERFIL_PROVISORIO}
+          perfil={perfil}
           editando={edicao.ligado}
           notificacoes={notificacoes}
-          aoAbrirNotificacao={() => setSecao('calendario')}
+          aoAbrirNotificacao={(n) => (n.chamado ? abrirChamado(n.chamado) : setSecao('calendario'))}
         />
         <Capa cena={def.cena} tema={tema.efetivo} />
 
@@ -192,20 +259,26 @@ function App() {
               aoAbrir={(numero, aba) => setChamados({ aberto: numero, aba })}
               aoVoltar={() => setChamados({ aberto: null, aba: 'dados' })}
               aoAbrirMaquina={abrirMaquina}
+              aoAbrirProcesso={abrirProcesso}
+              aoVirarProcesso={(c) => {
+                setRascunho(rascunhoDoChamado(c))
+                setSecao('processos')
+              }}
               aoVisitarChamado={visitarChamado}
               filtro={filtroChamados}
               aoMudarFiltro={setFiltroChamados}
               avisar={avisar}
-              tecnicos={TECNICOS_PROVISORIOS}
+              tecnicos={tecnicos}
               agora={agora}
+              quem={quem}
             />
           </section>
 
           {secao === 'inicio' && (
             <section className="secao">
               <TelaInicio
-                perfil={PERFIL_PROVISORIO}
-                eu={PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO}
+                perfil={perfil}
+                eu={eu}
                 agora={agora}
                 recentes={recentes.slice(0, 5)}
                 aoAbrirChamado={abrirChamado}
@@ -227,9 +300,9 @@ function App() {
               aoVisitar={visitarMaquina}
               vistas={recentes}
               editando={edicao.ligado}
-              autoria={{ chave: edicao.chave, usuario: PESSOA_DO_PERFIL[PERFIL_PROVISORIO] ?? PERFIL_PROVISORIO }}
+              autoria={{ chave: edicao.chave, usuario: eu }}
               avisar={avisar}
-              tecnicos={TECNICOS_PROVISORIOS}
+              tecnicos={tecnicos}
               agora={agora}
             />
           </section>
@@ -242,6 +315,11 @@ function App() {
               aoFechar={() => setProcessoAberto(null)}
               aoVisitar={visitarProcesso}
               avisar={avisar}
+              editando={edicao.ligado}
+              chave={edicao.chave}
+              usuario={eu}
+              rascunho={rascunho}
+              aoUsarRascunho={() => setRascunho(null)}
             />
           </section>
 
@@ -263,10 +341,9 @@ function App() {
             </section>
           )}
 
-          {!['chamados', 'inicio', 'inventario', 'processos', 'contatos', 'calendario'].includes(secao) && (
+          {secao === 'ferramentas' && (
             <section className="secao">
-              <CabecalhoPagina titulo={def.titulo} subtitulo={def.subtitulo} />
-              <p className="pagina-em-breve">Esta tela entra nos próximos passos.</p>
+              <TelaFerramentas avisar={avisar} />
             </section>
           )}
         </main>
@@ -279,6 +356,8 @@ function App() {
           editando={edicao.ligado}
           aoAlternarEdicao={alternarEdicao}
           aoFechar={fecharDialogo}
+          quem={`${eu} · ${perfil}`}
+          aoSair={aoSair}
         />
       )}
       {dialogo === 'busca' && <BuscaGlobal agora={agora} aoAbrir={abrirDaBusca} aoFechar={fecharDialogo} />}

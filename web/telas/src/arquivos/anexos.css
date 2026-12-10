@@ -1,0 +1,17 @@
+/* Anexos de chamados e máquinas: segue os cartões e botões da maquete (tokens --c-...). */
+.anexos-dono { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--c-e1e6ed); }
+.anexos-topo { display: flex; align-items: center; gap: 12px; }
+.anexos-topo h3 { margin: 0; font-size: 15px; flex: 1; }
+.anexos-conta { font-weight: 400; color: var(--c-677085); }
+.botao-anexar { display: inline-flex; align-items: center; font-size: 13px; min-height: 32px; }
+.botao-anexar.desligado { cursor: progress; opacity: 0.7; }
+.botao-anexar:focus-within { outline: 2px solid var(--c-0f6e66); outline-offset: 2px; }
+/* O campo de arquivo fica escondido: o rótulo inteiro é o botão. */
+.anexos-campo { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.anexos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.anexos-lista li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.anexos-lista li:hover { background: var(--c-f3f5f8); }
+.anexos-icone { font-size: 18px; }
+.anexos-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.anexos-info a { color: var(--c-0d6159); font-size: 14px; overflow-wrap: anywhere; }
+.anexos-confirma { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--c-8a2a27); }

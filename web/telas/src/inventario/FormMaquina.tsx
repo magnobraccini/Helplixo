@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { ErroDaApi } from '../api/cliente'
 import { adicionarMaquina, editarMaquina, type Autoria, type DadosMaquina, type Maquina } from '../api/inventario'
-import { LOCAIS, TIPOS } from './regras'
+import { comAtual, useListas } from '../cadastros/useListas'
+import { TIPOS } from './regras'
 
 type Campo = { chave: keyof Texto; rotulo: string; exemplo?: string; tipo?: 'date' }
 /** Os campos do formulário, todos como texto (vazio = não informado). */
@@ -70,6 +71,7 @@ export function FormMaquina({ maquina, autoria, aoSalvar, aoCancelar }: Props) {
   const [t, setT] = useState<Texto>(() => (maquina ? deMaquina(maquina) : vazio()))
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
+  const listas = useListas()
   const mudar = (chave: keyof Texto, valor: string) => {
     setErros([])
     setT((x) => ({ ...x, [chave]: valor }))
@@ -116,7 +118,7 @@ export function FormMaquina({ maquina, autoria, aoSalvar, aoCancelar }: Props) {
           Onde está *
           <select value={t.local} onChange={(e) => mudar('local', e.target.value)}>
             <option value="">Escolha o local…</option>
-            {LOCAIS.map((x) => (
+            {comAtual(listas.locais, t.local).map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>

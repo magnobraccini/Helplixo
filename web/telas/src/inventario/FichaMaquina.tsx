@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { ErroDaApi } from '../api/cliente'
-import { darBaixa, desfazerBaixa, type Autoria, type FichaMaquina as Ficha, type Maquina } from '../api/inventario'
+import { CABECALHO_CHAVE } from '../api/edicao'
+import { AnexosDoDono } from '../arquivos/AnexosDoDono'
+import { CABECALHO_USUARIO, darBaixa, desfazerBaixa, type Autoria, type FichaMaquina as Ficha, type Maquina } from '../api/inventario'
 import { fmt, instante } from '../util/datas'
 import { FormMaquina } from './FormMaquina'
 import { FormMovimentacao } from './FormMovimentacao'
+import { FormSoftware } from './FormSoftware'
 import { MOTIVOS_BAIXA, coresGarantia, coresHistorico, coresOffice, corSituacao, diaBr } from './regras'
 
-export type AbaMaquina = 'ident' | 'compra' | 'soft' | 'hist'
+export type AbaMaquina = 'ident' | 'compra' | 'soft' | 'hist' | 'anexos'
 
 const ABAS: { chave: AbaMaquina; nome: string }[] = [
   { chave: 'ident', nome: 'Identificação e configuração' },
   { chave: 'compra', nome: 'Informações de compra' },
   { chave: 'soft', nome: 'Softwares instalados' },
   { chave: 'hist', nome: 'Consertos e histórico' },
+  { chave: 'anexos', nome: 'Anexos' },
 ]
 
 type Painel = 'nenhum' | 'editar' | 'mover' | 'baixa'
@@ -252,6 +256,7 @@ export function FichaMaquina(p: Props) {
             ) : (
               <p className="lista-vazia">Nenhum sistema da prefeitura cadastrado.</p>
             )}
+            {p.editando && <FormSoftware nSemin={m.nSemin} autoria={p.autoria} aoAdicionar={p.aoMudar} />}
           </>
         )}
 
@@ -299,6 +304,16 @@ export function FichaMaquina(p: Props) {
             )}
             <p className="legenda">Chamados e movimentações desta máquina entram aqui sozinhos.</p>
           </>
+        )}
+
+        {p.aba === 'anexos' && (
+          <AnexosDoDono
+            dono={{ tipo: 'maquina', nSemin: m.nSemin }}
+            podeEnviar={p.editando}
+            motivoSemEnvio="Nota fiscal, termo de garantia, fotos: para anexar, ligue o modo edição em Configurações."
+            podeApagar={() => p.editando}
+            cabecalhos={{ [CABECALHO_USUARIO]: p.autoria.usuario, ...(p.autoria.chave ? { [CABECALHO_CHAVE]: p.autoria.chave } : {}) }}
+          />
         )}
       </div>
     </>

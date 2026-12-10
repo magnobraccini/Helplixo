@@ -1,0 +1,43 @@
+/* Helplixo Admin: a mesma linguagem do Helplixo (Notion), numa página só. */
+.admin { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+.admin-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.admin-titulo { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.admin-subtitulo { margin: 4px 0 0; font-size: 14px; color: var(--c-677085); }
+.admin-quem { display: flex; align-items: center; gap: 8px; }
+.admin-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-busca {
+  flex: 1 1 260px; min-height: 36px; padding: 0 10px; border: 1px solid var(--c-d5dbe4); border-radius: 6px;
+  background: var(--c-ffffff); color: var(--c-1e2430); font-size: 14px;
+}
+.admin-marcar { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--c-4a5263); }
+.admin-aviso { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--c-e8f4f2); color: var(--c-0d6159); font-size: 13px; }
+.admin-tabela { min-width: 860px; }
+.admin-tabela td { vertical-align: middle; }
+.admin-login { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.admin-voce { color: var(--c-677085); font-size: 12px; }
+.admin-ativo { background: var(--c-edf3ec); color: var(--c-2f6a2b); }
+.admin-selo { margin-left: 4px; background: var(--c-e9eef7); color: var(--c-2c4470); }
+.admin-dica { display: block; margin-top: 2px; font-size: 12px; color: var(--c-8a5a00); }
+.admin-desativado td { color: var(--c-98a0b3); }
+.admin-acoes { white-space: nowrap; text-align: right; }
+.admin-pergunta { margin-right: 6px; font-size: 13px; }
+.admin-dialogo { max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.admin-ajuda { font-size: 12px; color: var(--c-677085); }
+.admin-senha {
+  display: block; padding: 12px; border-radius: 8px; background: var(--c-f3f5f8); text-align: center; user-select: all;
+  font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 0.06em;
+}
+.admin-alerta { margin: 0; font-size: 13px; color: var(--c-8a2a27); }
+.admin-abas { margin-top: 4px; }
+.admin-quando { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin-tipo { color: var(--c-677085); }
+.admin-detalhe { max-width: 360px; overflow-wrap: anywhere; font-size: 13px; color: var(--c-4a5263); }
+.admin-mais { align-self: center; }
+.admin-listas { display: flex; gap: 6px; flex-wrap: wrap; }
+.admin-lista {
+  min-height: 32px; padding: 0 12px; border: 1px solid var(--c-d5dbe4); border-radius: 16px; background: var(--c-ffffff);
+  color: var(--c-4a5263); font-size: 13px; cursor: pointer;
+}
+.admin-lista[aria-selected='true'] { border-color: var(--c-1e2430); background: var(--c-1e2430); color: var(--c-ffffff); }
+.admin-conta { margin-left: 4px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.admin-tabela-cadastro { min-width: 520px; }

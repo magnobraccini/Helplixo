@@ -1,0 +1,6 @@
+[
+  { "login": "lucia", "nome": "Lúcia", "cargo": "Triagem", "email": "lucia@prefeitura.exemplo" },
+  { "login": "magno", "nome": "Magno", "cargo": "Técnico", "email": "magno@prefeitura.exemplo" },
+  { "login": "diego", "nome": "Diego", "cargo": "Técnico", "email": "diego@prefeitura.exemplo" },
+  { "login": "rafael", "nome": "Rafael", "cargo": "Chefe de TI", "email": "rafael@prefeitura.exemplo", "administrador": true }
+]
