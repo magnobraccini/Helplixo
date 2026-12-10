@@ -8,6 +8,7 @@ import { TelaInicio } from './inicio/TelaInicio'
 import type { Maquina } from './api/inventario'
 import type { AbaMaquina } from './inventario/FichaMaquina'
 import { TelaInventario } from './inventario/TelaInventario'
+import { TelaEstoque } from './estoque/TelaEstoque'
 import type { DetalheProcesso } from './api/processos'
 import { TelaProcessos } from './processos/TelaProcessos'
 import type { Rascunho } from './processos/EditorProcesso'
@@ -306,6 +307,12 @@ function App({ usuario, aoSair }: Props = {}) {
               agora={agora}
             />
           </section>
+
+          {secao === 'estoque' && (
+            <section className="secao">
+              <TelaEstoque editando={edicao.ligado} quem={{ ...quem, chave: edicao.chave }} agora={agora} avisar={avisar} aoAbrirChamado={abrirChamado} />
+            </section>
+          )}
 
           {/* Sempre montada: a árvore aberta, a busca e o processo lido continuam iguais ao voltar. */}
           <section hidden={secao !== 'processos'} className="secao">

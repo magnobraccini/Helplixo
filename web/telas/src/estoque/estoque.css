@@ -1,0 +1,23 @@
+/* Estoque: reaproveita a lista, a ficha e os formulários do Inventário e dos Chamados; aqui só o que é dele. */
+
+.estoque-dados { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--c-3f4757); }
+.estoque-dados b { font-weight: 600; color: var(--c-1e2430); }
+.estoque-nota { font-size: 12px; color: var(--c-677085); }
+.tabela-estoque { min-width: 640px; }
+.tabela-estoque td { vertical-align: top; padding: 6px 4px; }
+.qtd-entra { color: var(--c-2f5a2b); font-weight: 600; white-space: nowrap; }
+.qtd-sai { color: var(--c-8a2a27); font-weight: 600; white-space: nowrap; }
+.movimento-estornado td { color: var(--c-98a0b3); text-decoration: line-through; }
+.movimento-estornado td:last-child { text-decoration: none; }
+.minimo-edicao { display: inline-flex; align-items: center; gap: 4px; }
+.minimo-edicao input {
+  width: 120px; min-height: 28px; padding: 0 6px; border: 1px solid var(--c-d5dbe4); border-radius: 6px;
+  font-size: 13px; color: var(--c-1e2430); background: var(--c-ffffff);
+}
+.campo-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--c-1e2430); }
+.item-estoque-qtd { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.painel-form .campo textarea {
+  padding: 8px 10px; border: 1px solid var(--c-d5dbe4); border-radius: 6px; font-size: 14px; color: var(--c-1e2430);
+  background: var(--c-ffffff); resize: vertical; font-family: inherit;
+}
+.avisos-estoque { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: var(--c-fdebec); color: var(--c-5d1715); font-size: 14px; }

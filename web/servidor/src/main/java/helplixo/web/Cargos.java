@@ -23,6 +23,12 @@ public final class Cargos {
         return cargo != null && CARGOS.containsKey(cargo);
     }
 
+    /** O setor do cargo (null se o cargo não existe). O Estoque usa para saber de quais depósitos a pessoa cuida. */
+    public static String setorDe(String cargo) {
+        Cargo c = cargo == null ? null : CARGOS.get(cargo);
+        return c == null ? null : c.setor();
+    }
+
     /** O cargo A pode agir sobre algo do cargo B? (o mesmo cargo, ou nível maior no mesmo setor) */
     public static boolean podeSobre(String cargoA, String cargoB) {
         Cargo a = CARGOS.get(cargoA), b = CARGOS.get(cargoB);
