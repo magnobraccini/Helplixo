@@ -34,7 +34,7 @@ public class Trilha {
     static final int MAXIMO = 500;
     public static final int POR_PAGINA = 100;
     static final Set<String> TIPOS = Set.of(Evento.USUARIO, Evento.SESSAO, Evento.EDICAO, Evento.CONTATO, Evento.CALENDARIO,
-            Evento.PROCESSO, Evento.ANEXO, Evento.CADASTRO);
+            Evento.PROCESSO, Evento.ANEXO, Evento.CADASTRO, Evento.ESTOQUE);
 
     private final EventoRepositorio eventos;
     private final Clock relogio;
