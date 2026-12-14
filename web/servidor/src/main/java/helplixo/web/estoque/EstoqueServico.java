@@ -29,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +51,7 @@ public class EstoqueServico {
     static final Set<String> MOVIMENTAM = Set.of("Técnico", CHEFE);
     static final int MAXIMO_QUANTIDADE = 1_000_000;
     static final int MAXIMO_LINHAS = 100;
+    static final int MAXIMO_PECAS = 20;
     static final int MOVIMENTOS_NA_FICHA = 50;
     private static final String CODIGO = "[A-Z0-9][A-Z0-9-]{1,19}";
 
@@ -75,6 +77,27 @@ public class EstoqueServico {
     public record PedidoTransferencia(String codigo, String de, String para, Integer quantidade, String motivo) {}
 
     public record PedidoEstorno(String motivo) {}
+
+    /** Uma linha de "Peças usadas" do formulário Resultado do chamado. Depósito vazio = o único do setor. */
+    public record PedidoPeca(String codigo, String deposito, Integer quantidade) {}
+
+    /** Peça conferida, pronta para a baixa. */
+    public record PecaConferida(Item item, Deposito deposito, int quantidade) {}
+
+    /** As peças conferidas do formulário Resultado, e quem baixa. Vazia quando não houve peça. */
+    public record BaixaDePecas(List<PecaConferida> pecas, String quem, String cargo) {
+        public static final BaixaDePecas NENHUMA = new BaixaDePecas(List.of(), null, null);
+
+        public boolean vazia() {
+            return pecas.isEmpty();
+        }
+
+        /** A linha do andamento do chamado: "Peças: 1 un. Toner HP 58A (TON-58A), 2 un. ...". */
+        public String anotacao() {
+            return "Peças: " + pecas.stream().map(p -> p.quantidade() + " " + p.item().unidade() + " " + p.item().nome()
+                    + " (" + p.item().codigo() + ")").collect(Collectors.joining(", ")) + ".";
+        }
+    }
 
     // ---------- o que volta para as telas ----------
 
@@ -327,7 +350,7 @@ public class EstoqueServico {
         }
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
         Chamado doChamado = chamado;
-        return transacao.executar(() -> repositorio.comTrava(() -> {
+        return gravarComChamado(doChamado == null ? null : doChamado.numero(), () -> {
             Saldo atual = saldoAtual(item.codigo(), deposito.nome());
             if (atual.quantidade() < quantidade) throw semSaldo(item, deposito, atual);
             Movimento m = repositorio.registrar(new Movimento(0, agora(), tipo, item.codigo(), deposito.nome(), -quantidade, atual.custoMedio(),
@@ -336,7 +359,7 @@ public class EstoqueServico {
             if (doChamado != null) anotarNoChamado(doChamado.numero(), "Peças: " + quantidade + " " + item.unidade() + " " + item.nome()
                     + " (" + item.codigo() + ").", quem);
             return vista(m);
-        }));
+        });
     }
 
     /** A peça volta ao depósito (retirada de uma máquina e ainda boa, ou pegou a mais). Entra pelo custo médio atual. */
@@ -352,7 +375,7 @@ public class EstoqueServico {
         Limites.conferir(erros, motivo, Limites.CURTO, "O motivo");
         Chamado chamado = texto(p.chamado()) == null ? null : chamadoExistente(p.chamado(), erros);
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
-        return transacao.executar(() -> repositorio.comTrava(() -> {
+        return gravarComChamado(chamado == null ? null : chamado.numero(), () -> {
             Saldo atual = saldoAtual(item.codigo(), deposito.nome());
             Movimento m = repositorio.registrar(new Movimento(0, agora(), Estoque.DEVOLUCAO, item.codigo(), deposito.nome(), quantidade,
                     atual.custoMedio(), null, null, chamado == null ? null : chamado.numero(),
@@ -361,7 +384,7 @@ public class EstoqueServico {
             if (chamado != null) anotarNoChamado(chamado.numero(), "Peça devolvida ao estoque: " + quantidade + " " + item.unidade() + " "
                     + item.nome() + " (" + item.codigo() + ").", quem);
             return vista(m);
-        }));
+        });
     }
 
     /** Entre depósitos do mesmo setor. Dois movimentos: − na origem e + no destino, com o custo médio da origem. */
@@ -403,7 +426,9 @@ public class EstoqueServico {
         if (motivo == null) erros.add("Escreva o motivo do estorno.");
         Limites.conferir(erros, motivo, Limites.CURTO, "O motivo");
         if (!erros.isEmpty()) throw new RegraVioladaException(erros);
-        return transacao.executar(() -> repositorio.comTrava(() -> {
+        // o movimento não muda: o chamado dele pode ser lido antes das travas
+        String chamadoDoOriginal = repositorio.movimento(id).map(Movimento::chamado).orElse(null);
+        return gravarComChamado(chamadoDoOriginal, () -> {
             Movimento original = repositorio.movimento(id)
                     .orElseThrow(() -> new RegraVioladaException(List.of("Não encontrei o movimento " + id + ".")));
             if (!CHEFE.equals(cargo)) {
@@ -441,7 +466,86 @@ public class EstoqueServico {
             trilha.registrar(quem, cargo, Evento.ESTOQUE, "estornou movimento", "movimento " + original.id(),
                     original.tipo() + " de " + original.quantidade() + " " + item.unidade() + " " + item.codigo() + " em " + original.deposito() + ". Motivo: " + motivo);
             return vista(m);
-        }));
+        });
+    }
+
+    // ================= peças usadas no chamado =================
+
+    /**
+     * Confere as "Peças usadas" do formulário Resultado sem gravar nada; os erros entram na lista do formulário.
+     * O saldo é conferido aqui para o aviso sair junto com os outros, e de novo na baixa, já com a trava.
+     */
+    public BaixaDePecas conferirPecas(List<PedidoPeca> pedido, String usuario, String cargo, List<String> erros) {
+        List<PedidoPeca> linhas = pedido == null ? List.of() : pedido.stream().filter(Objects::nonNull).toList();
+        if (linhas.isEmpty()) return BaixaDePecas.NENHUMA;
+        if (!Cargos.existe(cargo) || usuario == null || usuario.isBlank()) {
+            erros.add("Informe quem está fazendo (nome e cargo) para dar baixa nas peças.");
+            return BaixaDePecas.NENHUMA;
+        }
+        if (!MOVIMENTAM.contains(cargo)) {
+            erros.add("O perfil " + cargo + " não dá baixa em peças: só Técnico e Chefe de TI.");
+            return BaixaDePecas.NENHUMA;
+        }
+        if (linhas.size() > MAXIMO_PECAS) {
+            erros.add("No máximo " + MAXIMO_PECAS + " peças por registro.");
+            return BaixaDePecas.NENHUMA;
+        }
+        List<PecaConferida> certas = new ArrayList<>();
+        Map<String, Integer> somadas = new java.util.LinkedHashMap<>();
+        for (PedidoPeca l : linhas) {
+            List<String> daLinha = new ArrayList<>();
+            Item item = itemAtivo(l.codigo(), daLinha);
+            int quantidade = quantidade(l.quantidade(), daLinha);
+            Deposito deposito = null;
+            try {
+                deposito = depositoDoSetor(l.deposito(), cargo);
+            } catch (RegraVioladaException e) {
+                daLinha.addAll(e.erros());
+            }
+            if (!daLinha.isEmpty()) {
+                String rotulo = item.codigo().isEmpty() ? "sem código" : item.codigo();
+                daLinha.forEach(e -> erros.add("Peça " + rotulo + ": " + minuscula(e)));
+                continue;
+            }
+            certas.add(new PecaConferida(item, deposito, quantidade));
+            somadas.merge(item.codigo() + "|" + deposito.nome(), quantidade, Integer::sum);
+        }
+        for (PecaConferida p : certas) {
+            String chave = p.item().codigo() + "|" + p.deposito().nome();
+            Integer total = somadas.remove(chave);
+            if (total == null) continue;
+            Saldo atual = saldoAtual(p.item().codigo(), p.deposito().nome());
+            if (atual.quantidade() < total) erros.add(semSaldo(p.item(), p.deposito(), atual).erros().get(0));
+        }
+        return new BaixaDePecas(certas, usuario.trim(), cargo);
+    }
+
+    /**
+     * Dá baixa nas peças ("Saída para chamado"). Chamada pelo formulário Resultado dentro da transação dele e com a trava
+     * do chamado já pega: aqui entra a trava do estoque. Sem saldo, lança o erro e o banco desfaz o chamado também.
+     */
+    public void baixarPecas(BaixaDePecas baixa, Chamado chamado) {
+        if (baixa.vazia()) return;
+        repositorio.comTrava(() -> {
+            Map<String, Saldo> saldos = new java.util.HashMap<>();
+            for (PecaConferida p : baixa.pecas()) {
+                String chave = p.item().codigo() + "|" + p.deposito().nome();
+                Saldo atual = saldos.computeIfAbsent(chave, k -> saldoAtual(p.item().codigo(), p.deposito().nome()));
+                if (atual.quantidade() < p.quantidade()) throw semSaldo(p.item(), p.deposito(), atual);
+                saldos.put(chave, atual.com(atual.quantidade() - p.quantidade(), atual.custoMedio()));
+            }
+            for (PecaConferida p : baixa.pecas()) {
+                Saldo atual = saldoAtual(p.item().codigo(), p.deposito().nome());
+                repositorio.registrar(new Movimento(0, agora(), Estoque.SAIDA_CHAMADO, p.item().codigo(), p.deposito().nome(), -p.quantidade(),
+                        atual.custoMedio(), null, null, chamado.numero(), chamado.semMaquina() ? null : chamado.nSemin(), null, null,
+                        baixa.quem(), baixa.cargo()), atual.com(atual.quantidade() - p.quantidade(), atual.custoMedio()));
+            }
+            return null;
+        });
+    }
+
+    private static String minuscula(String frase) {
+        return frase.isEmpty() ? frase : Character.toLowerCase(frase.charAt(0)) + frase.substring(1);
     }
 
     // ================= conferências =================
@@ -571,11 +675,18 @@ public class EstoqueServico {
         return c.orElse(null);
     }
 
+    /** Chamada só dentro de gravarComChamado, que já tem a trava do chamado. */
     private void anotarNoChamado(String numero, String texto, String quem) {
-        chamados.comTrava(numero, () -> {
-            chamados.porNumero(numero).ifPresent(c -> chamados.salvar(c.comAnotacao(new Chamado.Anotacao(texto, agora().withSecond(0), quem))));
-            return null;
-        });
+        chamados.porNumero(numero).ifPresent(c -> chamados.salvar(c.comAnotacao(new Chamado.Anotacao(texto, agora().withSecond(0), quem))));
+    }
+
+    /**
+     * Grava dentro da transação e da trava do estoque. Se mexe num chamado, pega antes a trava dele:
+     * a ordem é sempre chamado e depois estoque (a mesma do formulário Resultado), para duas gravações nunca esperarem uma pela outra.
+     */
+    private <T> T gravarComChamado(String numero, Supplier<T> acao) {
+        Supplier<T> noEstoque = () -> transacao.executar(() -> repositorio.comTrava(acao));
+        return numero == null ? noEstoque.get() : chamados.comTrava(numero, noEstoque);
     }
 
     private static int quantidade(Integer q, List<String> erros) {

@@ -119,6 +119,61 @@ class EstoqueTest {
         mvc.perform(get("/api/estoque/movimentos").param("chamado", "177456")).andExpect(jsonPath("$", hasSize(1)));
     }
 
+    // ---------- peças usadas no formulário Resultado do chamado ----------
+
+    private Map<String, Object> resultado(String status, String anotacao, List<Map<String, Object>> pecas) {
+        String agora = java.time.LocalDateTime.now().withSecond(0).withNano(0).minusMinutes(1).toString();
+        return Map.of("status", status, "anotacao", anotacao, "quando", agora, "tecnico", "Diego", "pecas", pecas);
+    }
+
+    @Test
+    void fecharComPecasBaixaOEstoqueEAnotaNoChamado() throws Exception {
+        comoTecnico(post("/api/chamados/177456/resultado"), resultado("Fechado", "Troquei o toner e o cabo da impressora.",
+                List.of(Map.of("codigo", "ton-58a", "quantidade", 1), Map.of("codigo", "CAB-C6", "deposito", "Depósito da TI", "quantidade", 1))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamado.status", is("Fechado")))
+                .andExpect(jsonPath("$.chamado.andamento[-1].texto",
+                        is("Peças: 1 un. Toner HP 58A (TON-58A), 1 cx. Cabo de rede Cat6 (caixa 305 m) (CAB-C6).")));
+        mvc.perform(get("/api/estoque/itens/TON-58A")).andExpect(jsonPath("$.saldos[0].quantidade", is(2)));
+        mvc.perform(get("/api/estoque/itens/CAB-C6")).andExpect(jsonPath("$.saldos[0].quantidade", is(0)));
+        mvc.perform(get("/api/estoque/movimentos").param("chamado", "177456"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].tipo", contains("Saída para chamado", "Saída para chamado")))
+                .andExpect(jsonPath("$[*].quem", contains("Magno", "Magno")));
+    }
+
+    @Test
+    void pecaSemSaldoNaoGravaNemOChamado() throws Exception {
+        comoTecnico(post("/api/chamados/177456/resultado"), resultado("Fechado", "Troquei o toner e os conectores.",
+                List.of(Map.of("codigo", "TON-58A", "quantidade", 1), Map.of("codigo", "CON-RJ45", "quantidade", 2))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros", contains("Não há saldo suficiente de Conector RJ45 Cat6 em Depósito da TI: tem 0 pct.")));
+        // a mesma peça em duas linhas soma
+        comoTecnico(post("/api/chamados/177456/resultado"), resultado("Em andamento", "",
+                List.of(Map.of("codigo", "TON-58A", "quantidade", 2), Map.of("codigo", "TON-58A", "quantidade", 2))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros[0]", containsString("tem 3 un.")));
+        mvc.perform(get("/api/chamados/177456")).andExpect(jsonPath("$.status", is("Aberto")));
+        mvc.perform(get("/api/estoque/itens/TON-58A")).andExpect(jsonPath("$.saldos[0].quantidade", is(3)));
+        mvc.perform(get("/api/estoque/movimentos").param("chamado", "177456")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void pecasConferemItemQuantidadeECargo() throws Exception {
+        comoTecnico(post("/api/chamados/177456/resultado"), resultado("Em andamento", "Aguardando peça.",
+                List.of(Map.of("codigo", "XYZ-1", "quantidade", 1), Map.of("codigo", "MOU-USB", "quantidade", 0))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros", contains("Peça XYZ-1: não encontrei o item XYZ-1.",
+                        "Peça MOU-USB: a quantidade é um número inteiro de 1 a 1000000.")));
+        enviar(post("/api/chamados/177456/resultado"), resultado("Em andamento", "Aguardando peça.",
+                List.of(Map.of("codigo", "MOU-USB", "quantidade", 1))), "Bia", "Triagem", false)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.erros", contains("O perfil Triagem não dá baixa em peças: só Técnico e Chefe de TI.")));
+        // sem peças, a Triagem segue registrando o andamento como antes
+        enviar(post("/api/chamados/177456/resultado"), resultado("Em andamento", "Aguardando peça.", List.of()), "Bia", "Triagem", false)
+                .andExpect(status().isOk());
+    }
+
     @Test
     void naoDeixaOSaldoFicarNegativo() throws Exception {
         comoTecnico(post("/api/estoque/saidas"), Map.of("tipo", "Saída", "codigo", "TON-58A", "quantidade", 4, "motivo", "Reserva da SEFAZ"))

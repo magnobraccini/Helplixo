@@ -57,6 +57,8 @@ export type PedidoResultado = {
   tecnico: string
   /** Opcional: a movimentação de equipamento feita no atendimento (data, hora e técnico são os do formulário). */
   movimentacao?: { nSemin: string; destino: string; motivo: string } | null
+  /** Opcional: "Peças usadas". Saem do estoque junto com o chamado (Técnico e Chefe de TI). Depósito null = o único do setor. */
+  pecas?: { codigo: string; deposito: string | null; quantidade: number }[]
 }
 
 export type Resultado = { chamado: Chamado; avisos: string[] }
@@ -131,10 +133,10 @@ export function buscarChamado(numero: string): Promise<Chamado> {
 }
 
 /** O formulário único da aba Resultado. Erro de regra: ErroDaApi 422 com a lista de erros. */
-export function registrarResultado(numero: string, pedido: PedidoResultado): Promise<Resultado> {
+export function registrarResultado(numero: string, pedido: PedidoResultado, quem?: QuemRegistra): Promise<Resultado> {
   return pedir<Resultado>(`/api/chamados/${encodeURIComponent(numero)}/resultado`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(quem ? { 'X-Usuario': quem.usuario, 'X-Cargo': quem.cargo } : {}) },
     body: JSON.stringify(pedido),
   })
 }

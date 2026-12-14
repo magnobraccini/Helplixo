@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import helplixo.web.RegraVioladaException;
 import helplixo.web.chamado.ChamadoRepositorio;
+import helplixo.web.chamado.ChamadoServico;
+import helplixo.web.chamado.StatusChamado;
 import helplixo.web.estoque.Estoque.Item;
 import java.math.BigDecimal;
 import java.sql.DriverManager;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -67,6 +70,64 @@ class EstoqueBancoTest {
     ChamadoRepositorio chamados;
     @Autowired
     JdbcClient sql;
+    @Autowired
+    ChamadoServico chamadoServico;
+
+    private ChamadoServico.Resultado fecharComPecas(String numero, List<EstoqueServico.PedidoPeca> pecas) {
+        var pedido = new ChamadoServico.PedidoResultado("Fechado", "Troquei as peças e testei.", LocalDateTime.now().withSecond(0).withNano(0),
+                "Diego", null, pecas);
+        return chamados.comTrava(numero, () -> chamadoServico.registrar(chamados.porNumero(numero).orElseThrow(), pedido, "Diego", "Técnico"));
+    }
+
+    /** Peças no formulário Resultado: a baixa e o fechamento gravam juntos. */
+    @Test
+    void fecharComPecasGravaJuntoNoBanco() {
+        fecharComPecas("177456", List.of(new EstoqueServico.PedidoPeca("TON-58A", null, 1)));
+        assertThat(chamados.porNumero("177456")).get().extracting(c -> c.status()).isEqualTo(StatusChamado.FECHADO);
+        assertThat(repositorio.saldo("TON-58A", "Depósito da TI")).get().extracting(Estoque.Saldo::quantidade).isEqualTo(2);
+        assertThat(estoque.movimentos(null, null, null, "177456", null)).singleElement()
+                .satisfies(m -> assertThat(m.tipo()).isEqualTo(Estoque.SAIDA_CHAMADO));
+    }
+
+    /**
+     * Outro técnico tira o último cabo entre a conferência e a baixa: a baixa recusa com a trava e o banco desfaz tudo
+     * (o chamado continua aberto). Aqui o saldo some de propósito, direto no banco, depois de conferido.
+     */
+    @Test
+    void semSaldoNaHoraDaBaixaDesfazOChamado() {
+        var baixa = estoque.conferirPecas(List.of(new EstoqueServico.PedidoPeca("CAB-C6", null, 1)), "Diego", "Técnico", new java.util.ArrayList<>());
+        estoque.darSaida(new EstoqueServico.PedidoSaida("Saída", "CAB-C6", null, 1, "Rede do anexo", null), "Magno", "Técnico");
+        assertThatThrownBy(() -> chamados.comTrava("177456", () -> {
+            estoque.baixarPecas(baixa, chamados.porNumero("177456").orElseThrow());
+            return null;
+        })).isInstanceOf(RegraVioladaException.class).hasMessageContaining("tem 0 cx.");
+        assertThat(estoque.movimentos(null, null, null, "177456", null)).isEmpty();
+    }
+
+    /**
+     * Fechar com peça e dar saída para o mesmo chamado ao mesmo tempo, várias vezes: as duas pegam as travas na mesma ordem
+     * (chamado e depois estoque), então nenhuma fica esperando a outra para sempre.
+     */
+    @Test
+    void resultadoESaidaNoMesmoChamadoNaoSeTravam() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            String numero = i % 2 == 0 ? "177455" : "177452";
+            Callable<Object> fechar = () -> {
+                var pedido = new ChamadoServico.PedidoResultado("Em andamento", "Rodada de teste.", LocalDateTime.now().withSecond(0).withNano(0),
+                        "Diego", null, List.of(new EstoqueServico.PedidoPeca("MOU-USB", null, 1)));
+                return chamados.comTrava(numero, () -> chamadoServico.registrar(chamados.porNumero(numero).orElseThrow(), pedido, "Diego", "Técnico"));
+            };
+            Callable<Object> sair = () -> estoque.darSaida(new EstoqueServico.PedidoSaida("Saída para chamado", "MOU-USB", null, 1, null, numero),
+                    "Magno", "Técnico");
+            try (var dois = Executors.newFixedThreadPool(2)) {
+                for (Future<Object> f : dois.invokeAll(List.of(fechar, sair), 20, java.util.concurrent.TimeUnit.SECONDS)) {
+                    assertThat(f.isCancelled()).as("ficou esperando").isFalse();
+                    f.get();
+                }
+            }
+        }
+        assertThat(repositorio.saldo("MOU-USB", "Depósito da TI")).get().extracting(Estoque.Saldo::quantidade).isEqualTo(2);
+    }
 
     @Test
     void cargaInicialTrazOsExemplosEOItemVoltaIgual() {

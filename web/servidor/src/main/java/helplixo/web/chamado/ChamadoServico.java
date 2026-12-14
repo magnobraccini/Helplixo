@@ -3,6 +3,7 @@ package helplixo.web.chamado;
 import helplixo.web.banco.Transacao;
 import helplixo.web.Limites;
 import helplixo.web.RegraVioladaException;
+import helplixo.web.estoque.EstoqueServico;
 import helplixo.web.inventario.InventarioServico;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -34,9 +35,11 @@ public class ChamadoServico {
     private final Transacao transacao;
     private final PausaRepositorio pausas;
     private final PrazoServico prazos;
+    private final EstoqueServico estoque;
 
     public ChamadoServico(ChamadoRepositorio repositorio, InventarioServico inventario, Clock relogio, Transacao transacao,
-                          PausaRepositorio pausas, PrazoServico prazos) {
+                          PausaRepositorio pausas, PrazoServico prazos, EstoqueServico estoque) {
+        this.estoque = estoque;
         this.transacao = transacao;
         this.pausas = pausas;
         this.prazos = prazos;
@@ -45,8 +48,12 @@ public class ChamadoServico {
         this.relogio = relogio;
     }
 
-    /** O que a tela manda ao salvar o formulário. movimentacao é opcional (null = não houve). */
-    public record PedidoResultado(String status, String anotacao, LocalDateTime quando, String tecnico, Movimentacao movimentacao) {}
+    /**
+     * O que a tela manda ao salvar o formulário. movimentacao é opcional (null = não houve).
+     * pecas: "Peças usadas" (opcional): a baixa no estoque grava junto com o chamado.
+     */
+    public record PedidoResultado(String status, String anotacao, LocalDateTime quando, String tecnico, Movimentacao movimentacao,
+                                  List<EstoqueServico.PedidoPeca> pecas) {}
 
     /** "Houve movimentação de equipamento": a máquina, para onde foi e por quê. Data, hora e técnico são os do formulário. */
     public record Movimentacao(String nSemin, String destino, String motivo) {}
@@ -55,6 +62,11 @@ public class ChamadoServico {
     public record Resultado(Chamado chamado, List<String> avisos) {}
 
     public Resultado registrar(Chamado atual, PedidoResultado pedido) {
+        return registrar(atual, pedido, null, null);
+    }
+
+    /** usuario e cargo: quem está logado; só contam para a baixa das peças (Técnico e Chefe de TI). */
+    public Resultado registrar(Chamado atual, PedidoResultado pedido, String usuario, String cargo) {
         List<String> erros = new ArrayList<>();
         StatusChamado novo = null;
         try {
@@ -104,6 +116,8 @@ public class ChamadoServico {
                     .filter(e -> !REPETIDOS_DO_FORMULARIO.contains(e))
                     .forEach(erros::add);
         }
+        // As peças também: sem saldo ou sem permissão, nada é gravado.
+        EstoqueServico.BaixaDePecas pecas = estoque.conferirPecas(pedido.pecas(), usuario, cargo, erros);
         if (!erros.isEmpty()) {
             throw new RegraVioladaException(new ArrayList<>(new LinkedHashSet<>(erros)));
         }
@@ -111,7 +125,8 @@ public class ChamadoServico {
         String tecnico = pedido.tecnico().trim();
         Chamado salvo;
         if (fechar && atual.status() != StatusChamado.FECHADO) {
-            salvo = atual.com(StatusChamado.FECHADO, atual.andamento(), new Chamado.Fechamento(texto, quando, tecnico), tecnicoOu(atual, tecnico));
+            List<Chamado.Anotacao> dasPecas = pecas.vazia() ? List.of() : List.of(new Chamado.Anotacao(pecas.anotacao(), quando, tecnico));
+            salvo = atual.com(StatusChamado.FECHADO, atual.andamentoMais(dasPecas), new Chamado.Fechamento(texto, quando, tecnico), tecnicoOu(atual, tecnico));
         } else {
             boolean reabre = atual.status() == StatusChamado.FECHADO && !fechar;
             List<Chamado.Anotacao> novas = new ArrayList<>();
@@ -122,6 +137,7 @@ public class ChamadoServico {
             String linha = reabre ? "Reaberto" + (texto.isEmpty() ? "" : ": " + texto)
                     : (texto.isEmpty() ? "Status: " + novo.rotulo().toLowerCase() + "." : texto);
             novas.add(new Chamado.Anotacao(linha, quando, tecnico));
+            if (!pecas.vazia()) novas.add(new Chamado.Anotacao(pecas.anotacao(), quando, tecnico));
             // anotação num chamado que continua fechado mantém o fechamento
             Chamado.Fechamento fechamento = fechar ? atual.fechamento() : null;
             salvo = atual.com(novo, atual.andamentoMais(novas), fechamento, tecnicoOu(atual, tecnico));
@@ -130,6 +146,8 @@ public class ChamadoServico {
         Chamado gravar = salvo;
         InventarioServico.PedidoMovimentacao mover = movimentacao;
         transacao.executar(() -> {
+            // primeiro a baixa (confere o saldo de novo, já com a trava do estoque): sem saldo, nada do resto é gravado
+            estoque.baixarPecas(pecas, gravar);
             repositorio.salvar(gravar);
             // fechar encerra a pausa "Aguardando solicitante", se houver (o prazo para de contar no fechamento)
             if (gravar.status() == StatusChamado.FECHADO && atual.status() != StatusChamado.FECHADO) {

@@ -30,7 +30,14 @@ export type DadosFormulario = {
   movSemin: string
   movDestino: string
   movMotivo: string
+  /** "Usei peças do estoque": as linhas de "Peças usadas". Quantidade como digitada. */
+  usouPecas: boolean
+  pecas: PecaUsada[]
 }
+
+export type PecaUsada = { codigo: string; deposito: string; quantidade: string }
+
+export const PECA_NOVA: PecaUsada = { codigo: '', deposito: '', quantidade: '1' }
 
 /** Como o formulário começa (maquete: ffPara): Em andamento, agora, e o técnico do chamado. */
 export function formularioNovo(c: Chamado, agora: number): DadosFormulario {
@@ -39,5 +46,6 @@ export function formularioNovo(c: Chamado, agora: number): DadosFormulario {
     status: 'Em andamento', anotacao: '', data: isoData(d), hora: isoHora(d), tecnico: c.tecnico ?? '',
     // a máquina do chamado já vem sugerida
     mov: false, movSemin: c.nSemin ?? '', movDestino: '', movMotivo: '',
+    usouPecas: false, pecas: [PECA_NOVA],
   }
 }

@@ -283,3 +283,5 @@
 .prazo-rotulo { font-weight: 700; }
 .prazo-pausa { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .prazo-pausa input { flex: 1 1 260px; min-width: 0; }
+.pecas-usadas { display: flex; flex-direction: column; gap: 8px; }
+.peca-linha { align-items: end; }

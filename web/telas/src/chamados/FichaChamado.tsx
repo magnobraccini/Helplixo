@@ -173,6 +173,7 @@ export function FichaChamado(p: Props) {
               agora={p.agora}
               aoSalvar={p.aoSalvar}
               podeMovimentar={p.podeMovimentar}
+              quem={p.quem}
             />
           </>
         )}
