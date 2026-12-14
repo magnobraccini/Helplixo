@@ -22,11 +22,12 @@ const ESTOQUE = {
 }
 const QUEM = { usuario: 'Diego', cargo: 'Técnico' }
 const salvar = vi.fn()
+const AGORA = Date.now()
 
 function Form({ podeMovimentar = true, inicial }: { podeMovimentar?: boolean; inicial: DadosFormulario }) {
   const [dados, setDados] = useState(inicial)
   return (
-    <FormResultado chamado={ch} dados={dados} aoMudar={setDados} tecnicos={['Diego']} agora={Date.now()} aoSalvar={salvar} podeMovimentar={podeMovimentar} quem={QUEM} />
+    <FormResultado chamado={ch} dados={dados} aoMudar={setDados} tecnicos={['Diego']} agora={AGORA} aoSalvar={salvar} podeMovimentar={podeMovimentar} quem={QUEM} />
   )
 }
 

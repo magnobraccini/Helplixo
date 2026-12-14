@@ -122,6 +122,34 @@ describe('Início', () => {
     expect(screen.getByRole('tab', { name: /Em andamento/ })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('estoque baixo: card no Início abre o item; o Técnico também vê no sino', async () => {
+    const baixo = [{ codigo: 'TON-58A', nome: 'Toner HP 58A', unidade: 'un.', deposito: 'Depósito da TI', quantidade: 3, minimo: 4 }]
+    const item = { codigo: 'TON-58A', nome: 'Toner HP 58A', categoria: 'Toner e tinta', unidade: 'un.', compativeis: [], ativo: true, criadoEm: null, criadoPor: null }
+    servidorFalso({
+      ...rotas(),
+      'GET /api/estoque/avisos': () => ({ corpo: baixo }),
+      'GET /api/estoque/opcoes': () => ({ corpo: { categorias: [], unidades: [], depositos: [], tiposSaida: [], tipos: [] } }),
+      'GET /api/estoque/itens': () => ({ corpo: [] }),
+      'GET /api/estoque/itens/TON-58A': () => ({ corpo: { item, saldos: [], movimentos: [], precos: [] } }),
+      'GET /api/chamados/avisos-prazo': () => ({ corpo: [] }),
+    })
+    render(
+      <ProvedorEdicao>
+        <App usuario={{ login: 'diego', nome: 'Diego', cargo: 'Técnico' }} />
+      </ProvedorEdicao>,
+    )
+
+    const card = await screen.findByRole('button', { name: /^Estoque baixo/ })
+    expect(card).toHaveTextContent('Estoque baixo1Toner HP 58A')
+    await userEvent.click(screen.getByRole('button', { name: /Notificações/ }))
+    const sino = screen.getByRole('dialog', { name: 'Notificações' })
+    expect(within(sino).getByRole('button', { name: /Estoque baixo: Toner HP 58A \(3 de mínimo 4 un\.\)/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Notificações/ }))
+
+    await userEvent.click(card)
+    expect(await screen.findByRole('heading', { name: /Toner HP 58A/ })).toBeInTheDocument()
+  })
+
   it('"Esperando há mais tempo" abre o chamado, que vai para "Continue de onde parou"', async () => {
     servidorFalso(rotas())
     abrirApp()

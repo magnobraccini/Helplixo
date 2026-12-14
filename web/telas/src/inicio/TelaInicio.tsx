@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listarOcorrencias, type Ocorrencia } from '../api/calendario'
 import { listarChamados, type Chamado, type StatusChamado } from '../api/chamados'
 import { DIA, inicioDoDia, isoData } from '../util/datas'
+import type { Aviso as AvisoEstoque } from '../api/estoque'
 import type { Recente } from '../util/recentes'
 import {
   avisoUrgente,
@@ -27,6 +28,10 @@ type Props = {
   aoAbrirLista: (status: StatusChamado) => void
   aoIrCalendario: () => void
   aoAbrirRecente: (r: Recente) => void
+  /** Itens abaixo do mínimo nos depósitos do setor de quem usa. Vazio: o card não aparece. */
+  baixoEstoque?: AvisoEstoque[]
+  /** Abre o Estoque (com um item: a ficha dele). */
+  aoAbrirEstoque?: (codigo: string | null) => void
 }
 
 type Dados = { emAberto: Chamado[]; fechados: Chamado[]; agenda: Ocorrencia[] }
@@ -110,6 +115,17 @@ export function TelaInicio(p: Props) {
             <span className="card-detalhe">{k.detalhe}</span>
           </button>
         ))}
+        {(p.baixoEstoque?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            className="card card-estoque"
+            onClick={() => p.aoAbrirEstoque?.(p.baixoEstoque!.length === 1 ? p.baixoEstoque![0].codigo : null)}
+          >
+            <span className="card-rotulo">Estoque baixo</span>
+            <b className="card-valor">{p.baixoEstoque!.length}</b>
+            <span className="card-detalhe">{p.baixoEstoque!.map((a) => a.nome).join(', ')}</span>
+          </button>
+        )}
       </div>
 
       <div className="inicio-colunas">

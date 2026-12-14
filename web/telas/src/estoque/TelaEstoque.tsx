@@ -19,6 +19,8 @@ type Props = {
   agora: number
   avisar: (mensagem: string) => void
   aoAbrirChamado: (numero: string) => void
+  /** Item que já abre com a ficha (busca, sino, Início). */
+  itemInicial?: string | null
 }
 
 type Painel = 'nenhum' | 'novo' | 'entrada' | 'saida'
@@ -31,9 +33,9 @@ const PERIODOS_MOV = PERIODOS.filter((p) => p.valor !== 'custom')
  * Estoque (proposta do módulo): o que se conta em unidades. Itens (busca, situação pelo mínimo, ficha) e Movimentos (período).
  * Dar saída: Técnico e Chefe de TI. Novo item, entrada, mínimo e estorno: modo edição (o servidor confere o cargo).
  */
-export function TelaEstoque({ editando, quem, agora, avisar, aoAbrirChamado }: Props) {
+export function TelaEstoque({ editando, quem, agora, avisar, aoAbrirChamado, itemInicial = null }: Props) {
   const [visao, setVisao] = useState<'itens' | 'movimentos'>('itens')
-  const [aberto, setAberto] = useState<string | null>(null)
+  const [aberto, setAberto] = useState<string | null>(itemInicial)
   const [painel, setPainel] = useState<Painel>('nenhum')
   const [termo, setTermo] = useState('')
   const [situacao, setSituacao] = useState('')
