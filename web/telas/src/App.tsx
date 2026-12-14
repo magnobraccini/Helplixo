@@ -234,6 +234,7 @@ function App({ usuario, aoSair }: Props = {}) {
     if (d.tipo === 'chamado') abrirChamado(d.id)
     else if (d.tipo === 'maquina') abrirMaquina(d.id)
     else if (d.tipo === 'processo') abrirProcesso(d.id)
+    else if (d.tipo === 'estoque') abrirItemEstoque(d.id)
     else {
       setContatosInicio((c) => ({ visao: d.visao, q: d.q, vez: c.vez + 1 }))
       setSecao('contatos')
