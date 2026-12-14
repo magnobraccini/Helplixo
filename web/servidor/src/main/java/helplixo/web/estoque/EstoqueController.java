@@ -49,6 +49,8 @@ import org.springframework.web.bind.annotation.RestController;
  *   POST /api/estoque/entradas               Chefe: {origem: nota|contrato, dia, fornecedor, notaFiscal, processo, contrato, deposito, itens}
  *   POST /api/estoque/saldo-inicial          Chefe: {deposito, itens} (a cópia do sistema atual)
  *   POST /api/estoque/movimentos/{id}/estorno  Chefe; o Técnico só no próprio movimento do mesmo dia
+ *   POST /api/estoque/importacao?gravar=false  Chefe: a planilha (CSV) do sistema atual no corpo. Sem gravar, só confere
+ *                                              e devolve o relatório; gravar=true copia tudo junto (ImportacaoEstoque)
  */
 @RestController
 @RequestMapping("/api/estoque")
@@ -56,10 +58,12 @@ public class EstoqueController {
 
     private final EstoqueServico estoque;
     private final EdicaoServico edicao;
+    private final ImportacaoEstoque importacao;
 
-    public EstoqueController(EstoqueServico estoque, EdicaoServico edicao) {
+    public EstoqueController(EstoqueServico estoque, EdicaoServico edicao, ImportacaoEstoque importacao) {
         this.estoque = estoque;
         this.edicao = edicao;
+        this.importacao = importacao;
     }
 
     // ---------- leitura ----------
@@ -177,6 +181,16 @@ public class EstoqueController {
                                   @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
         edicao.exigir(chave);
         return estoque.estornar(id, pedido, usuario, cargo);
+    }
+
+    /** A cópia do sistema atual (preparada; a transferência real espera a autorização). O corpo é o arquivo CSV como veio. */
+    @PostMapping("/importacao")
+    public ImportacaoEstoque.Relatorio importacao(@RequestBody(required = false) byte[] arquivo, @RequestParam(defaultValue = "false") boolean gravar,
+                                                  @RequestHeader(value = EdicaoController.CABECALHO, required = false) String chave,
+                                                  @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                                                  @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        edicao.exigir(chave);
+        return gravar ? importacao.importar(arquivo, usuario, cargo) : importacao.conferir(arquivo, usuario, cargo);
     }
 
     @ExceptionHandler(EstoqueServico.ItemNaoEncontrado.class)

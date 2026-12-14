@@ -72,6 +72,19 @@ class EstoqueBancoTest {
     JdbcClient sql;
     @Autowired
     ChamadoServico chamadoServico;
+    @Autowired
+    ImportacaoEstoque importacao;
+
+    /** A cópia do sistema atual no banco: tudo numa transação; a segunda vez é recusada e não grava nada. */
+    @Test
+    void importacaoGravaNoBancoUmaVezSo() throws Exception {
+        byte[] planilha = new org.springframework.core.io.ClassPathResource("estoque/planilha-exemplo.csv").getContentAsByteArray();
+        assertThat(importacao.importar(planilha, "Rafael", "Chefe de TI").gravado()).isTrue();
+        assertThat(repositorio.saldo("PAP-A4", "Depósito da TI")).get().extracting(Estoque.Saldo::quantidade).isEqualTo(1200);
+        long movimentos = sql.sql("select count(*) from estoque_movimento").query(Long.class).single();
+        assertThatThrownBy(() -> importacao.importar(planilha, "Rafael", "Chefe de TI")).isInstanceOf(RegraVioladaException.class);
+        assertThat(sql.sql("select count(*) from estoque_movimento").query(Long.class).single()).isEqualTo(movimentos);
+    }
 
     private ChamadoServico.Resultado fecharComPecas(String numero, List<EstoqueServico.PedidoPeca> pecas) {
         var pedido = new ChamadoServico.PedidoResultado("Fechado", "Troquei as peças e testei.", LocalDateTime.now().withSecond(0).withNano(0),

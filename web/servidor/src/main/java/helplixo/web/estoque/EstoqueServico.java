@@ -53,7 +53,7 @@ public class EstoqueServico {
     static final int MAXIMO_LINHAS = 100;
     static final int MAXIMO_PECAS = 20;
     static final int MOVIMENTOS_NA_FICHA = 50;
-    private static final String CODIGO = "[A-Z0-9][A-Z0-9-]{1,19}";
+    static final String CODIGO = "[A-Z0-9][A-Z0-9-]{1,19}";
 
     // ---------- o que chega das telas ----------
 
