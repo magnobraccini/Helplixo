@@ -137,13 +137,18 @@ public class ChamadoController {
 
     /**
      * O formulário único da aba Resultado: atualiza, fecha ou reabre conforme o status escolhido.
-     * Corpo: {"status": "Fechado", "anotacao": "...", "quando": "2026-11-26T10:30", "tecnico": "Magno"}
+     * Corpo: {"status": "Fechado", "anotacao": "...", "quando": "2026-11-26T10:30", "tecnico": "Magno",
+     *         "pecas": [{"codigo": "TON-58A", "deposito": "Depósito da TI", "quantidade": 1}]}
+     * As peças (opcional) saem do estoque junto: Técnico e Chefe de TI, do depósito do setor deles.
      * Erro de regra: 422 com {"erros": [...]}.
      */
     @PostMapping("/{numero}/resultado")
-    public ChamadoServico.Resultado registrarResultado(@PathVariable String numero, @RequestBody ChamadoServico.PedidoResultado pedido) {
-        // dentro da trava: quem chegou depois relê o chamado (ex.: o outro técnico acabou de fechar)
-        ChamadoServico.Resultado r = repositorio.comTrava(numero, () -> servico.registrar(carregar(numero), pedido));
+    public ChamadoServico.Resultado registrarResultado(@PathVariable String numero, @RequestBody ChamadoServico.PedidoResultado pedido,
+                                                       @RequestHeader(value = InventarioController.CABECALHO_USUARIO, required = false) String usuario,
+                                                       @RequestHeader(value = Cargos.CABECALHO, required = false) String cargo) {
+        // dentro da trava: quem chegou depois relê o chamado (ex.: o outro técnico acabou de fechar).
+        // Com peças, a trava do estoque entra depois desta (sempre chamado e depois estoque).
+        ChamadoServico.Resultado r = repositorio.comTrava(numero, () -> servico.registrar(carregar(numero), pedido, usuario, cargo));
         return new ChamadoServico.Resultado(prazos.comPrazo(r.chamado()), r.avisos());
     }
 }

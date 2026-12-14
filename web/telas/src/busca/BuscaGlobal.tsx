@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listarChamados, type Chamado } from '../api/chamados'
 import { listarExternos, listarInternos } from '../api/contatos'
+import { listarItens } from '../api/estoque'
 import { buscarMaquinas } from '../api/inventario'
 import { procurarProcessos } from '../api/processos'
 import { isoData, DIA } from '../util/datas'
@@ -10,11 +11,11 @@ import './busca.css'
 type Props = { agora: number; aoAbrir: (d: Destino) => void; aoFechar: () => void }
 type DoServidor = Omit<Achados, 'chamados'>
 
-const NADA: DoServidor = { maquinas: [], processos: [], internos: [], externos: [] }
+const NADA: DoServidor = { maquinas: [], estoque: [], processos: [], internos: [], externos: [] }
 /** Os chamados entram dos últimos 90 dias (o maior período da lista) e são filtrados aqui mesmo. */
 const DIAS_DE_CHAMADOS = 90
 
-/** A busca única (Ctrl K): chamados, máquinas, processos e contatos numa janela só. */
+/** A busca única (Ctrl K): chamados, máquinas, itens do estoque, processos e contatos numa janela só. */
 export function BuscaGlobal({ agora, aoAbrir, aoFechar }: Props) {
   const [q, setQ] = useState('')
   const [chamados, setChamados] = useState<Chamado[]>([])
@@ -51,10 +52,12 @@ export function BuscaGlobal({ agora, aoAbrir, aoFechar }: Props) {
         procurarProcessos(termo),
         listarInternos({ secretaria: '', andar: '', ordem: 'nome', q: termo }),
         listarExternos({ categoria: '', situacao: '', q: termo }),
+        // o Estoque é novo: se falhar, os outros grupos aparecem assim mesmo
+        listarItens({ q: termo }).catch(() => []),
       ])
-        .then(([m, p, i, x]) => {
+        .then(([m, p, i, x, e]) => {
           if (!ativo) return
-          setAchados({ q: termo, r: { maquinas: m.maquinas, processos: p, internos: i.contatos, externos: x.contatos.map((c) => c.contato) } })
+          setAchados({ q: termo, r: { maquinas: m.maquinas, estoque: e, processos: p, internos: i.contatos, externos: x.contatos.map((c) => c.contato) } })
           setFalhou(false)
         })
         .catch(() => ativo && setFalhou(true))

@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('montarGrupos', () => {
-  const vazio = { chamados: [], maquinas: [], processos: [], internos: [], externos: [] }
+  const vazio = { chamados: [], maquinas: [], estoque: [], processos: [], internos: [], externos: [] }
 
   it('sem texto mostra até 3 chamados; com texto, até 5 que casam', () => {
     const muitos = Array.from({ length: 7 }, (_, i) => chamado({ numero: `n${i}`, problema: `Rede ${i}` }))
@@ -107,6 +107,25 @@ describe('busca única', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Ana Impressão/ }))
 
     expect(await screen.findByLabelText('Filtrar contatos')).toHaveValue('Ana Impressão')
+  })
+
+  it('acha item do estoque pelo código e abre a ficha dele', async () => {
+    const toner = { codigo: 'TON-58A', nome: 'Toner HP 58A', categoria: 'Toner e tinta', unidade: 'un.', ativo: true, compativeis: [], quantidade: 3, minimo: 4, situacao: 'abaixo' }
+    const { pedidos } = servidorFalso({
+      ...rotas,
+      'GET /api/estoque/itens': () => ({ corpo: [toner] }),
+      'GET /api/estoque/opcoes': () => ({ corpo: { categorias: [], unidades: [], depositos: [], tiposSaida: [], tipos: [] } }),
+      'GET /api/estoque/avisos': () => ({ corpo: [] }),
+      'GET /api/estoque/itens/TON-58A': () => ({ corpo: { item: { ...toner, criadoEm: null, criadoPor: null }, saldos: [], movimentos: [], precos: [] } }),
+    })
+    abrirApp()
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar em tudo' }), 'ton-58')
+    const grupo = await screen.findByRole('group', { name: 'Estoque' })
+    expect(grupo).toHaveTextContent('3 un. · Toner e tinta')
+    expect(pedidos.some((p) => p.url.startsWith('/api/estoque/itens?q=ton-58&'))).toBe(true)
+    await userEvent.click(within(grupo).getByRole('button', { name: /Toner HP 58A/ }))
+    expect(await screen.findByRole('heading', { name: /Toner HP 58A/ })).toBeInTheDocument()
   })
 
   it('avisa quando não acha nada e pede 2 letras para ir ao servidor', async () => {

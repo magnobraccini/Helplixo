@@ -1,0 +1,12 @@
+{
+  "_comentario": "Itens de EXEMPLO do Estoque (não são dados reais). O saldo de cada um entra como movimento 'Saldo inicial' no Depósito da TI.",
+  "itens": [
+    { "codigo": "TON-58A", "nome": "Toner HP 58A", "categoria": "Impressão", "unidade": "un.", "compativeis": ["HP LaserJet Pro M428"], "quantidade": 3, "minimo": 4, "valor": "389.90" },
+    { "codigo": "SSD-480", "nome": "SSD SATA 480 GB", "categoria": "Peças", "unidade": "un.", "compativeis": [], "quantidade": 6, "minimo": 2, "valor": "219.00" },
+    { "codigo": "RAM-8D4", "nome": "Memória 8 GB DDR4", "categoria": "Peças", "unidade": "un.", "compativeis": ["Dell OptiPlex 7090"], "quantidade": 4, "minimo": 2, "valor": "145.50" },
+    { "codigo": "MOU-USB", "nome": "Mouse óptico USB", "categoria": "Periféricos", "unidade": "un.", "compativeis": [], "quantidade": 12, "minimo": 5, "valor": "24.90" },
+    { "codigo": "TEC-USB", "nome": "Teclado USB ABNT2", "categoria": "Periféricos", "unidade": "un.", "compativeis": [], "quantidade": 5, "minimo": 5, "valor": "49.90" },
+    { "codigo": "CAB-C6", "nome": "Cabo de rede Cat6 (caixa 305 m)", "categoria": "Cabos e rede", "unidade": "cx.", "compativeis": [], "quantidade": 1, "minimo": 1, "valor": "689.00" },
+    { "codigo": "CON-RJ45", "nome": "Conector RJ45 Cat6", "categoria": "Cabos e rede", "unidade": "pct.", "compativeis": [], "quantidade": 0, "minimo": 2, "valor": "39.00" }
+  ]
+}

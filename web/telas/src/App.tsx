@@ -8,6 +8,8 @@ import { TelaInicio } from './inicio/TelaInicio'
 import type { Maquina } from './api/inventario'
 import type { AbaMaquina } from './inventario/FichaMaquina'
 import { TelaInventario } from './inventario/TelaInventario'
+import { TelaEstoque } from './estoque/TelaEstoque'
+import { avisosEstoque, type Aviso as AvisoEstoque } from './api/estoque'
 import type { DetalheProcesso } from './api/processos'
 import { TelaProcessos } from './processos/TelaProcessos'
 import type { Rascunho } from './processos/EditorProcesso'
@@ -104,6 +106,22 @@ function App({ usuario, aoSair }: Props = {}) {
       ativo = false
     }
   }, [agora, avisaPrazo, eu, perfil])
+  // Estoque abaixo do mínimo: card no Início para todos; no sino, para quem movimenta (Técnico e Chefe de TI).
+  const [baixoEstoque, setBaixoEstoque] = useState<AvisoEstoque[]>([])
+  useEffect(() => {
+    let ativo = true
+    avisosEstoque(perfil)
+      .then((l) => ativo && setBaixoEstoque(Array.isArray(l) ? l : []))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [agora, perfil])
+  const [estoqueAbrir, setEstoqueAbrir] = useState<{ codigo: string | null; vez: number }>({ codigo: null, vez: 0 })
+  const abrirItemEstoque = (codigo: string | null) => {
+    setEstoqueAbrir((e) => ({ codigo, vez: e.vez + 1 }))
+    setSecao('estoque')
+  }
   const notificacoes: Notificacao[] = [
     ...(avisaPrazo ? avisosPrazo : []).map((a) => ({
       id: `prazo-${a.numero}-${a.situacao}`,
@@ -112,6 +130,12 @@ function App({ usuario, aoSair }: Props = {}) {
       chamado: a.numero,
     })),
     ...lembretes.map((l) => ({ id: `${l.id}-${l.inicio}`, texto: l.texto, quando: faltaTexto(l.faltaMinutos) })),
+    ...(avisaPrazo ? baixoEstoque : []).map((a) => ({
+      id: `estoque-${a.codigo}-${a.deposito}-${a.quantidade}`,
+      texto: `Estoque baixo: ${a.nome} (${a.quantidade} de mínimo ${a.minimo} ${a.unidade})`,
+      quando: a.deposito,
+      item: a.codigo,
+    })),
   ]
 
   // Confere uma vez se o servidor está no ar; se não estiver, a página avisa.
@@ -210,6 +234,7 @@ function App({ usuario, aoSair }: Props = {}) {
     if (d.tipo === 'chamado') abrirChamado(d.id)
     else if (d.tipo === 'maquina') abrirMaquina(d.id)
     else if (d.tipo === 'processo') abrirProcesso(d.id)
+    else if (d.tipo === 'estoque') abrirItemEstoque(d.id)
     else {
       setContatosInicio((c) => ({ visao: d.visao, q: d.q, vez: c.vez + 1 }))
       setSecao('contatos')
@@ -240,7 +265,7 @@ function App({ usuario, aoSair }: Props = {}) {
           perfil={perfil}
           editando={edicao.ligado}
           notificacoes={notificacoes}
-          aoAbrirNotificacao={(n) => (n.chamado ? abrirChamado(n.chamado) : setSecao('calendario'))}
+          aoAbrirNotificacao={(n) => (n.chamado ? abrirChamado(n.chamado) : n.item ? abrirItemEstoque(n.item) : setSecao('calendario'))}
         />
         <Capa cena={def.cena} tema={tema.efetivo} />
 
@@ -285,6 +310,8 @@ function App({ usuario, aoSair }: Props = {}) {
                 aoAbrirLista={abrirListaChamados}
                 aoIrCalendario={() => setSecao('calendario')}
                 aoAbrirRecente={abrirRecente}
+                baixoEstoque={baixoEstoque}
+                aoAbrirEstoque={abrirItemEstoque}
               />
             </section>
           )}
@@ -306,6 +333,20 @@ function App({ usuario, aoSair }: Props = {}) {
               agora={agora}
             />
           </section>
+
+          {secao === 'estoque' && (
+            <section className="secao">
+              <TelaEstoque
+                key={estoqueAbrir.vez}
+                itemInicial={estoqueAbrir.codigo}
+                editando={edicao.ligado}
+                quem={{ ...quem, chave: edicao.chave }}
+                agora={agora}
+                avisar={avisar}
+                aoAbrirChamado={abrirChamado}
+              />
+            </section>
+          )}
 
           {/* Sempre montada: a árvore aberta, a busca e o processo lido continuam iguais ao voltar. */}
           <section hidden={secao !== 'processos'} className="secao">

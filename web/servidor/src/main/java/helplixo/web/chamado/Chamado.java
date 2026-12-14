@@ -68,6 +68,11 @@ public record Chamado(
                 novoStatus, urgencia, ocorrencia, naoComputavel, abertoEm, novoAndamento, novoFechamento, registradoPor);
     }
 
+    /** Cópia com uma anotação a mais no fim do andamento (o Estoque anota as peças usadas). */
+    public Chamado comAnotacao(Anotacao nota) {
+        return com(status, andamentoMais(List.of(nota)), fechamento, tecnico);
+    }
+
     List<Anotacao> andamentoMais(List<Anotacao> novas) {
         List<Anotacao> lista = new ArrayList<>(andamento);
         lista.addAll(novas);

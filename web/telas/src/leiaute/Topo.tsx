@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** chamado = aviso de prazo: abrir a notificação abre o chamado (sem ele, abre o Calendário). */
-export type Notificacao = { id: string; texto: string; quando: string; chamado?: string }
+/** chamado: abre o chamado; item: abre o item do Estoque; sem os dois, abre o calendário. */
+export type Notificacao = { id: string; texto: string; quando: string; chamado?: string; item?: string }
 
 type Props = {
   caminho: string[]

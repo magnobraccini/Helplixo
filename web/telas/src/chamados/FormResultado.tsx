@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { ErroDaApi } from '../api/cliente'
-import { registrarResultado, STATUS, type Chamado, type StatusChamado } from '../api/chamados'
+import { registrarResultado, STATUS, type Chamado, type QuemRegistra, type StatusChamado } from '../api/chamados'
 import { instante, lerDataHora, paraServidor } from '../util/datas'
 import type { DadosFormulario } from './estado'
 import { conferirHorario } from './regras'
 import { comAtual, useListas } from '../cadastros/useListas'
+import { PecasUsadas } from './PecasUsadas'
 
 type Props = {
   chamado: Chamado
@@ -16,10 +17,12 @@ type Props = {
   aoSalvar: (salvo: Chamado, mensagem: string) => void
   /** Técnico e Chefe de TI podem registrar a movimentação de equipamento junto. */
   podeMovimentar?: boolean
+  /** Quem está logado: a baixa das peças é registrada no nome dele. */
+  quem?: QuemRegistra
 }
 
 /** Um formulário só: o status escolhido decide se atualiza, fecha ou reabre (regras no servidor). */
-export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalvar, podeMovimentar = false }: Props) {
+export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalvar, podeMovimentar = false, quem }: Props) {
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
   const listas = useListas()
@@ -51,16 +54,22 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
       setErros(['Informe a data e a hora.'])
       return
     }
+    if (podeMovimentar && dados.usouPecas && dados.pecas.every((x) => x.codigo === '')) {
+      setErros(['Escolha a peça usada, ou desmarque “Usei peças do estoque”.'])
+      return
+    }
     setEnviando(true)
     try {
       const movimentou = podeMovimentar && dados.mov
+      const pecas = podeMovimentar && dados.usouPecas ? dados.pecas.filter((x) => x.codigo !== '') : []
       const r = await registrarResultado(chamado.numero, {
         status: dados.status,
         anotacao: dados.anotacao,
         quando: paraServidor(quando),
         tecnico: dados.tecnico,
         movimentacao: movimentou ? { nSemin: dados.movSemin, destino: dados.movDestino, motivo: dados.movMotivo } : null,
-      })
+        pecas: pecas.map((x) => ({ codigo: x.codigo, deposito: x.deposito || null, quantidade: Number(x.quantidade) })),
+      }, quem)
       const n = chamado.numero
       const msg = reabre
         ? `Chamado ${n} reaberto: ${dados.status.toLowerCase()}.`
@@ -69,7 +78,8 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
             ? `Anotação registrada no chamado ${n} (continua fechado).`
             : `Chamado ${n} fechado.`
           : `Chamado ${n} atualizado: ${dados.status.toLowerCase()}.`
-      aoSalvar(r.chamado, [msg, ...(movimentou ? ['A movimentação foi registrada no Inventário.'] : []), ...r.avisos].join(' '))
+      const baixa = pecas.length === 1 ? ['A peça saiu do estoque.'] : pecas.length > 1 ? [`As ${pecas.length} peças saíram do estoque.`] : []
+      aoSalvar(r.chamado, [msg, ...(movimentou ? ['A movimentação foi registrada no Inventário.'] : []), ...baixa, ...r.avisos].join(' '))
     } catch (falha) {
       setErros(falha instanceof ErroDaApi ? falha.erros : ['Não foi possível falar com o servidor. Confira se ele está no ar e tente de novo.'])
     } finally {
@@ -170,6 +180,10 @@ export function FormResultado({ chamado, dados, aoMudar, tecnicos, agora, aoSalv
               </label>
             </div>
           )}
+          <label className="caixa-marcar">
+            <input type="checkbox" checked={dados.usouPecas} onChange={(e) => mudar({ usouPecas: e.target.checked })} /> Usei peças do estoque
+          </label>
+          {dados.usouPecas && <PecasUsadas pecas={dados.pecas} aoMudar={(pecas) => mudar({ pecas })} />}
         </>
       )}
 

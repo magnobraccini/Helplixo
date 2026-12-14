@@ -9,6 +9,8 @@ import helplixo.web.chamado.ChamadoRepositorio;
 import helplixo.web.chamado.ChamadoRepositorioMemoria;
 import helplixo.web.contato.ContatoRepositorio;
 import helplixo.web.contato.ContatoRepositorioMemoria;
+import helplixo.web.estoque.EstoqueRepositorio;
+import helplixo.web.estoque.ExemploEstoque;
 import helplixo.web.inventario.MaquinaRepositorio;
 import helplixo.web.inventario.MaquinaRepositorioMemoria;
 import helplixo.web.login.ContaRepositorioMemoria;
@@ -50,6 +52,8 @@ public class CargaInicial implements ApplicationRunner {
     private final Resource arquivoOpcoes;
     private final Resource usuarios, arquivoChamados, arquivoMaquinas, arquivoMovimentacoes, arquivoContatos, arquivoMarcacoes;
     private final String raizProcessos;
+    private final EstoqueRepositorio estoque;
+    private final Resource arquivoEstoque;
 
     public CargaInicial(JdbcClient sql, Transacao transacao, ObjectMapper json, MaquinaRepositorio maquinas, ChamadoRepositorio chamados,
                         ContatoRepositorio contatos, MarcacaoRepositorio marcacoes, ProcessoRepositorio processos,
@@ -60,7 +64,10 @@ public class CargaInicial implements ApplicationRunner {
                         @Value("${helplixo.dados.contatos}") Resource arquivoContatos,
                         @Value("${helplixo.dados.marcacoes}") Resource arquivoMarcacoes,
                         @Value("${helplixo.dados.processos}") String raizProcessos,
-                        CadastroRepositorio cadastros, @Value("${helplixo.dados.opcoes-chamado}") Resource arquivoOpcoes) {
+                        CadastroRepositorio cadastros, @Value("${helplixo.dados.opcoes-chamado}") Resource arquivoOpcoes,
+                        EstoqueRepositorio estoque, @Value("${helplixo.dados.estoque}") Resource arquivoEstoque) {
+        this.estoque = estoque;
+        this.arquivoEstoque = arquivoEstoque;
         this.cadastros = cadastros;
         this.arquivoOpcoes = arquivoOpcoes;
         this.sql = sql;
@@ -128,6 +135,10 @@ public class CargaInicial implements ApplicationRunner {
             exemplo.todasAsPastas().forEach(processos::adicionar);
             exemplo.todosOsProcessos().forEach(processos::salvar);
             log.info("Carga inicial: pastas e processos de " + raizProcessos + ".");
+        }
+        if (vazia("estoque_item")) {
+            ExemploEstoque.carregar(json, arquivoEstoque, estoque);
+            log.info("Carga inicial: itens de exemplo do estoque.");
         }
     }
 

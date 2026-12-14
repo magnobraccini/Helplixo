@@ -109,7 +109,7 @@ Esforço: **P** (até 1 semana), **M** (2–3 semanas), **G** (1 mês ou mais), 
 #### Fase 2: manutenção e estoque (o "PM" e o "MM" do Helplixo)
 
 6. **Manutenção preventiva** (M). Plano = o quê + quais máquinas (por setor, por modelo) + de quanto em quanto tempo. Ex.: limpeza semestral, atualização do Windows mensal. Na data, cria os chamados sozinho, já com técnico se o plano tiver. Reaproveita a repetição do Calendário. Erros a prevenir: chamado repetido se o servidor reiniciar (gravar "plano X, data Y já gerado"), máquina baixada (pular).
-7. **Almoxarifado de TI** (M). Itens (toner, memória, SSD, cabo), entrada, saída **dentro do chamado** (como a movimentação de hoje, tudo ou nada) e estoque mínimo com aviso. Erros a prevenir: estoque negativo (recusar), dois técnicos tirando o último item (mesma trava do chamado).
+7. **Almoxarifado de TI** (M). 🆕 Feito em 10/12/2026 (item 31 do `PROXIMOS-PASSOS.md`), com depósitos por setor, custo médio e estorno; falta a cópia do sistema atual. Itens (toner, memória, SSD, cabo), entrada, saída **dentro do chamado** (como a movimentação de hoje, tudo ou nada) e estoque mínimo com aviso. Erros a prevenir: estoque negativo (recusar), dois técnicos tirando o último item (mesma trava do chamado).
 8. **Licenças e garantias** (P). Quantas licenças compradas × quantas instaladas (já temos o software por máquina); vencimentos no Calendário.
 9. **Base de conhecimento** (P). O que já existe ("Processos parecidos" e "Virar processo") ganha: "este processo resolveu?" no fechamento, e o painel mostra os processos que mais resolvem.
 
