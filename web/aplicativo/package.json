@@ -1,0 +1,37 @@
+{
+  "name": "helplixo-aplicativo",
+  "productName": "Helplixo",
+  "version": "0.1.0",
+  "description": "Helplixo para Windows: abre o servidor central do Helplixo numa janela própria.",
+  "author": "TI - Prefeitura de São Leopoldo",
+  "private": true,
+  "main": "src/principal.js",
+  "scripts": {
+    "iniciar": "electron .",
+    "test": "node --test test/",
+    "empacotar": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.gov.rs.saoleopoldo.helplixo",
+    "productName": "Helplixo",
+    "directories": { "output": "dist", "buildResources": "recursos" },
+    "files": ["src/**/*", "recursos/helplixo.ico", "package.json"],
+    "extraResources": [{ "from": "recursos/helplixo.exemplo.json", "to": "helplixo.exemplo.json" }],
+    "win": {
+      "icon": "recursos/helplixo.ico",
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Helplixo",
+      "artifactName": "Helplixo-Instalador-${version}.exe"
+    },
+    "portable": { "artifactName": "Helplixo-Portatil-${version}.exe" }
+  }
+}

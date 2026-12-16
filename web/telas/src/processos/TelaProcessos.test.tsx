@@ -103,6 +103,28 @@ describe('árvore de processos', () => {
   })
 })
 
+describe('histórico de quem está usando', () => {
+  it('mostra "Abertos por você" no painel vazio e registra o processo aberto', async () => {
+    const { pedidos } = servidorFalso({
+      ...rotas(),
+      'GET /api/processos/recentes': () => ({
+        corpo: [{ id: 'p-imp', titulo: 'Configurar impressora de rede', caminho: 'Impressoras', em: '2026-11-25T16:40:00' }],
+      }),
+      'POST /api/processos/p-imp/aberto': () => ({ status: 204 }),
+    })
+    abrirApp()
+    await irParaProcessos()
+
+    const lista = await screen.findByRole('navigation', { name: 'Abertos por você' })
+    expect(within(lista).getByText(/Impressoras · /)).toBeInTheDocument()
+    await userEvent.click(within(lista).getByRole('button', { name: 'Configurar impressora de rede' }))
+
+    const painel = await screen.findByRole('region', { name: 'Processo aberto' })
+    expect(await within(painel).findByRole('heading', { level: 2, name: 'Configurar impressora de rede' })).toBeInTheDocument()
+    await vi.waitFor(() => expect(pedidos.some((x) => x.metodo === 'POST' && x.url === '/api/processos/p-imp/aberto')).toBe(true))
+  })
+})
+
 describe('leitura do processo', () => {
   it('abre ao lado da árvore, com meta, índice e o conteúdo', async () => {
     servidorFalso(rotas())

@@ -58,7 +58,7 @@
 .processo-texto { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.65; color: var(--c-1e2430); }
 .processo-texto h3 { margin: 14px 0 0; padding-top: 4px; scroll-margin-top: 8px; font-size: 18px; font-weight: 600; }
 .processo-texto h3:first-child { margin-top: 0; }
-.processo-texto p { margin: 0; }
+.processo-texto p { margin: 0; white-space: pre-line; }
 .processo-lista { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
 .processo-codigo { margin: 4px 0; padding: 10px 12px; border-radius: 6px; background: var(--c-f3f5f8); font-size: 13px; overflow-x: auto; }
 .processo-aviso { margin-top: 8px; padding: 12px 14px; border-radius: 8px; font-size: 14px; line-height: 1.55; background: var(--c-eef1f5); }
@@ -95,3 +95,9 @@
 .lista-anexos .link-acao { margin-left: 6px; }
 .processo-anexos h3 { margin: 16px 0 6px; font-size: 15px; }
 .processo-imagem-real { max-width: 100%; border-radius: 6px; box-shadow: 0 0 0 1px var(--c-e1e6ed); }
+
+/* Abertos por você: o histórico de processos desta pessoa, no painel vazio. */
+.recentes-processo { max-width: 460px; margin: 0 auto; }
+.recentes-processo h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--c-677085); }
+.recentes-processo ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.recentes-processo li { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }

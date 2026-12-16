@@ -35,6 +35,14 @@ export const arvoreProcessos = () => pedir<Arvore>('/api/processos/arvore')
 export const buscarProcesso = (id: string) => pedir<DetalheProcesso>(`/api/processos/${encodeURIComponent(id)}`)
 export const procurarProcessos = (q: string) => pedir<ItemBusca[]>(`/api/processos?${new URLSearchParams({ q })}`)
 
+/** Um processo do histórico de quem está usando (guardado no servidor pelo login, não no computador). */
+export type Recente = { id: string; titulo: string; caminho: string; em: string }
+
+/** Avisa que a pessoa abriu o processo (entra no histórico dela). */
+export const registrarAbertura = (id: string) => pedir<void>(`/api/processos/${encodeURIComponent(id)}/aberto`, { method: 'POST' })
+/** Os últimos processos que a pessoa abriu, do mais recente para o mais antigo. */
+export const meusRecentes = () => pedir<Recente[]>('/api/processos/recentes')
+
 /** Um processo parecido com o chamado, com as palavras em comum. */
 export type Parecido = { id: string; titulo: string; caminho: string; palavras: string[] }
 
