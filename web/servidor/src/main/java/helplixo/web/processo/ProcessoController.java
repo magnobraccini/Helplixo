@@ -4,6 +4,8 @@ import helplixo.web.RegraVioladaException;
 import helplixo.web.edicao.EdicaoController;
 import helplixo.web.edicao.EdicaoServico;
 import helplixo.web.inventario.InventarioController;
+import helplixo.web.login.FiltroDeSessao;
+import helplixo.web.login.SessaoServico;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.Resource;
@@ -13,6 +15,7 @@ import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -53,8 +56,14 @@ public class ProcessoController {
     private final ProcessoEdicaoServico edicaoDeProcessos;
     private final EdicaoServico edicao;
 
-    public ProcessoController(ProcessoRepositorio repositorio, ProcessoEdicaoServico edicaoDeProcessos, EdicaoServico edicao) {
+    private final HistoricoRepositorio historico;
+    private final java.time.Clock relogio;
+
+    public ProcessoController(ProcessoRepositorio repositorio, ProcessoEdicaoServico edicaoDeProcessos, EdicaoServico edicao,
+                              HistoricoRepositorio historico, java.time.Clock relogio) {
+        this.relogio = relogio;
         this.repositorio = repositorio;
+        this.historico = historico;
         this.edicaoDeProcessos = edicaoDeProcessos;
         this.edicao = edicao;
     }
@@ -84,6 +93,32 @@ public class ProcessoController {
         edicao.exigir(chave);
         Processo editado = edicaoDeProcessos.editar(existente(id), pedido);
         return new DetalheProcesso(editado, caminho(editado.pasta()));
+    }
+
+    // ---------- histórico de cada pessoa ----------
+
+    /** Quantos processos a lista "Abertos por você" mostra. */
+    static final int RECENTES = 8;
+
+    public record Recente(UUID id, String titulo, String caminho, LocalDateTime em) {}
+
+    /** A tela avisa que a pessoa abriu o processo. Sem login (só nos testes antigos), não há de quem guardar. */
+    @PostMapping("/{id}/aberto")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void aberto(@PathVariable UUID id, @RequestAttribute(name = FiltroDeSessao.ATRIBUTO, required = false) SessaoServico.Usuario quem) {
+        Processo p = existente(id);
+        if (quem != null) historico.registrar(quem.login(), p.id(), LocalDateTime.now(relogio));
+    }
+
+    /** Os últimos processos que a pessoa que está usando abriu (os apagados ou arquivados depois somem da lista). */
+    @GetMapping("/recentes")
+    public List<Recente> recentes(@RequestAttribute(name = FiltroDeSessao.ATRIBUTO, required = false) SessaoServico.Usuario quem) {
+        if (quem == null) return List.of();
+        return historico.recentes(quem.login(), HistoricoRepositorio.GUARDADOS).stream()
+                .flatMap(a -> repositorio.porId(a.processo()).stream()
+                        .map(p -> new Recente(p.id(), p.titulo(), String.join(" › ", caminho(p.pasta())), a.em())))
+                .limit(RECENTES)
+                .toList();
     }
 
     // ---------- anexos e imagens ----------

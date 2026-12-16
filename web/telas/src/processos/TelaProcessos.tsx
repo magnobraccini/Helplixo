@@ -1,5 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { arvoreProcessos, buscarProcesso, procurarProcessos, type Arvore, type DetalheProcesso, type ItemProcesso, type NoPasta } from '../api/processos'
+import {
+  arvoreProcessos,
+  buscarProcesso,
+  meusRecentes,
+  procurarProcessos,
+  registrarAbertura,
+  type Arvore,
+  type DetalheProcesso,
+  type ItemProcesso,
+  type NoPasta,
+  type Recente,
+} from '../api/processos'
 import { CabecalhoPagina } from '../leiaute/CabecalhoPagina'
 import { fmtData, instante } from '../util/datas'
 import { filtrarArvore, idsDasPastas } from './conteudo'
@@ -47,6 +58,18 @@ export function TelaProcessos(p: Props) {
   // O que o painel da direita mostra: a leitura, o editor (novo ou do aberto) ou o formulário de pasta.
   const [modo, setModo] = useState<'ler' | 'novo' | 'editar' | 'pasta'>('ler')
   const [recargaArvore, setRecargaArvore] = useState(0)
+  // "Abertos por você": o histórico desta pessoa, vindo do servidor.
+  const [recentes, setRecentes] = useState<Recente[]>([])
+  const [recargaRecentes, setRecargaRecentes] = useState(0)
+  useEffect(() => {
+    let ativo = true
+    meusRecentes()
+      .then((l) => ativo && setRecentes(Array.isArray(l) ? l : []))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [recargaRecentes])
   // "Virar processo": o rascunho do chamado abre o editor uma vez.
   const [rascunhoAtual, setRascunhoAtual] = useState<Rascunho | null>(null)
   if (p.rascunho && p.rascunho !== rascunhoAtual) {
@@ -89,6 +112,10 @@ export function TelaProcessos(p: Props) {
         if (!ativo) return
         setDetalhes((x) => ({ ...x, [aberto]: d }))
         p.aoVisitar(d)
+        // histórico da pessoa, guardado no servidor pelo login (se falhar, a leitura continua normal)
+        registrarAbertura(aberto)
+          .then(() => ativo && setRecargaRecentes((n) => n + 1))
+          .catch(() => {})
       })
       .catch(() => ativo && p.avisar('Não foi possível abrir o processo.'))
     return () => {
@@ -247,6 +274,23 @@ export function TelaProcessos(p: Props) {
         ) : (
           <section className="painel-processo" aria-label="Processo aberto">
             <p className="processo-vazio">{aberto ? 'Carregando…' : 'Escolha um processo na árvore para ler aqui, sem sair da tela.'}</p>
+            {!aberto && recentes.length > 0 && (
+              <nav aria-label="Abertos por você" className="recentes-processo">
+                <h3>Abertos por você</h3>
+                <ul>
+                  {recentes.map((r) => (
+                    <li key={r.id}>
+                      <button type="button" className="link-acao" onClick={() => p.aoAbrir(r.id)}>
+                        {r.titulo}
+                      </button>
+                      <span className="nota-campo">
+                        {r.caminho || 'Sem pasta'} · {fmtData(instante(r.em))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
           </section>
         )}
       </div>

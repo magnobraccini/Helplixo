@@ -33,7 +33,7 @@ public class ProcessoRepositorioMemoria implements ProcessoRepositorio {
             Resource arquivoPastas = dados.resolver().getResource(dados.base() + "/folders.json");
             if (arquivoPastas.exists()) pastas.addAll(ler(json, arquivoPastas, new TypeReference<List<Pasta>>() {}));
             for (Resource r : dados.resolver().getResources(dados.base() + "/processes/*.json")) {
-                processos.add(ler(json, r, new TypeReference<Processo>() {}));
+                processos.add(lerProcesso(json, r));
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Não consegui ler os processos em " + dados.base(), e);
@@ -44,6 +44,23 @@ public class ProcessoRepositorioMemoria implements ProcessoRepositorio {
         try (InputStream entrada = r.getInputStream()) {
             return json.readValue(entrada, tipo);
         }
+    }
+
+    /**
+     * Um processes/{id}.json do Helplixo desktop. Os processos feitos no editor rico (0.5.0) guardam o texto só em
+     * "stepsHtml": quando não há blocos, esse texto vira blocos (HtmlEmBlocos), para nada se perder.
+     */
+    static Processo lerProcesso(ObjectMapper json, Resource r) throws IOException {
+        Processo p = ler(json, r, new TypeReference<Processo>() {});
+        if (!p.conteudo().isEmpty()) return p;
+        com.fasterxml.jackson.databind.JsonNode html;
+        try (InputStream entrada = r.getInputStream()) {
+            html = json.readTree(entrada).get("stepsHtml");
+        }
+        if (html == null || !html.isTextual() || html.asText().isBlank()) return p;
+        return new Processo(p.id(), p.pasta(), p.titulo(), p.descricao(), p.objetivo(), p.preRequisitos(), p.responsavel(), p.categoria(),
+                p.tags(), p.passos(), HtmlEmBlocos.converter(p.id(), html.asText()), p.observacoes(), p.links(), p.criadoEm(),
+                p.atualizadoEm(), p.arquivado(), p.apagado());
     }
 
     /** Todas as pastas, até as apagadas e escondidas (para a carga inicial do banco). */
