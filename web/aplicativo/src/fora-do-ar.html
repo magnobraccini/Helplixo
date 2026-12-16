@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Helplixo</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f5f8; color: #1e2430;
+             font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+      main { width: min(460px, 90vw); padding: 28px 30px; border-radius: 12px; background: #fff; box-shadow: 0 6px 24px rgb(30 36 48 / 10%); }
+      h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+      p { margin: 0 0 14px; color: #4a5263; }
+      code { padding: 1px 5px; border-radius: 4px; background: #eef1f5; }
+      label { display: block; margin: 18px 0 6px; font-size: 13px; font-weight: 600; }
+      input { box-sizing: border-box; width: 100%; padding: 9px 11px; border: 1px solid #c9cfd9; border-radius: 6px; font: inherit; }
+      .botoes { display: flex; gap: 8px; margin-top: 14px; }
+      button { padding: 8px 14px; border: 1px solid #c9cfd9; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+      button.principal { border-color: #1d4f68; background: #1d4f68; color: #fff; }
+      #aviso { min-height: 1.5em; margin: 10px 0 0; color: #a3261a; font-size: 13px; }
+      .detalhe { font-size: 12px; color: #677085; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Não consegui falar com o servidor do Helplixo</h1>
+      <p>Endereço atual: <code id="servidor"></code></p>
+      <p>Confira se o computador está na rede da prefeitura e se o servidor do Helplixo está ligado. Se o problema continuar, fale com a TI.</p>
+      <p class="detalhe" id="erro"></p>
+      <div class="botoes"><button type="button" class="principal" id="tentar">Tentar de novo</button></div>
+      <form id="formulario">
+        <label for="endereco">Usar outro endereço</label>
+        <input id="endereco" type="text" placeholder="http://servidor-helplixo:8080" autocomplete="off" />
+        <div class="botoes"><button type="submit">Salvar e abrir</button></div>
+      </form>
+      <p id="aviso" role="alert"></p>
+    </main>
+    <script src="fora-do-ar.js"></script>
+  </body>
+</html>
